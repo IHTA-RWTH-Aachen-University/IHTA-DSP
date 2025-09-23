@@ -35,6 +35,16 @@ ihta_add_library (
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
+if (DEVELOPER_MODE)
+	if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+		target_compile_options (${LIB_TARGET} PRIVATE -Wall -Wextra -Werror)
+	elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+		target_compile_options (${LIB_TARGET} PRIVATE -Wall -Wextra -Werror)
+	elseif (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+		target_compile_options (${LIB_TARGET} PRIVATE /W4 /WX)
+	endif ()
+endif ()
+
 # --- Documentation ---
 
 set (DOXY_THEME ${IHTA_CMAKE_COMMON_DOCSTYLE_LANDED})
