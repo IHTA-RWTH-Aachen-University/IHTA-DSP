@@ -16,6 +16,8 @@ project (
 
 init_project ()
 
+include (cmake/SystemLink.cmake)
+
 # ---Options---
 
 # Shared libs switch
