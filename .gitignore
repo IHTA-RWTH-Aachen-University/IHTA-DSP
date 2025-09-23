@@ -1,0 +1,4 @@
+out/*
+build/*
+.hatch
+CMakeUserPresets.json
