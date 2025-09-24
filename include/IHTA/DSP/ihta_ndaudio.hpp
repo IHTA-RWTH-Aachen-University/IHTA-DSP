@@ -54,7 +54,38 @@ namespace IHTA::DSP
 	} // namespace detail
 
 
-	// TODO: maybe add a AudioChannel class, then the view can be a sort if vector of AudioChannel objects when slicing the channels
+	template<typename T>
+	class IHTANDAudioChannel
+	{
+	public:
+		constexpr IHTANDAudioChannel( T* data, size_t n_samples ) : m_data( data ), m_n_samples( n_samples ) {}
+
+		[[nodiscard]] constexpr T* data( ) noexcept { return m_data; }
+		[[nodiscard]] constexpr const T* data( ) const noexcept { return m_data; }
+		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return m_n_samples; }
+		[[nodiscard]] constexpr T& operator[]( size_t sample_index )
+		{
+			if( sample_index >= m_n_samples )
+			{
+				throw std::out_of_range( "Sample index " + std::to_string( sample_index ) + " out of range for channel with " + std::to_string( m_n_samples ) +
+				                         " samples." );
+			}
+			return m_data[sample_index];
+		}
+		[[nodiscard]] constexpr const T& operator[]( size_t sample_index ) const
+		{
+			if( sample_index >= m_n_samples )
+			{
+				throw std::out_of_range( "Sample index " + std::to_string( sample_index ) + " out of range for channel with " + std::to_string( m_n_samples ) +
+				                         " samples." );
+			}
+			return m_data[sample_index];
+		}
+
+	private:
+		T* m_data;
+		size_t m_n_samples;
+	};
 
 	template<typename T>
 	class IHTANDAudioView
