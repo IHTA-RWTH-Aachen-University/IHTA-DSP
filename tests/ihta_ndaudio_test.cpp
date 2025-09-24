@@ -91,6 +91,45 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 	}
 }
 
+TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
+{
+	SECTION( "Constructor and properties" )
+	{
+		auto data = std::make_unique<float[]>( 16 );
+		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+
+		REQUIRE( channel.n_samples( ) == 16 );
+		REQUIRE( channel.data( ) == data.get( ) );
+	}
+
+	SECTION( "operator[], exceptions" )
+	{
+		auto data = std::make_unique<float[]>( 16 );
+		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+
+		REQUIRE_THROWS_AS( channel[16], std::out_of_range );
+		REQUIRE_THROWS_AS( channel[100], std::out_of_range );
+		REQUIRE_NOTHROW( channel[15] );
+		REQUIRE_NOTHROW( channel[0] );
+	}
+
+	SECTION( "operator[], data access and modification" )
+	{
+		auto data = std::make_unique<float[]>( 16 );
+		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+
+		for( size_t i = 0; i < 16; ++i )
+		{
+			channel[i] = static_cast<float>( i );
+		}
+		for( size_t i = 0; i < 16; ++i )
+		{
+			REQUIRE( channel[i] == static_cast<float>( i ) );
+			REQUIRE( data[i] == static_cast<float>( i ) );
+		}
+	}
+}
+
 TEST_CASE( "IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]" )
 {
 	SECTION( "Exceptions" )
