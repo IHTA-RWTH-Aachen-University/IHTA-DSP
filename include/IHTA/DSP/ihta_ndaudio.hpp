@@ -87,12 +87,12 @@ namespace IHTA::DSP
 		{
 			return m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& shape( ) const noexcept { return m_shape; }
-		[[nodiscard]] constexpr const std::span<size_t>& channel_shape( ) const noexcept
+		[[nodiscard]] constexpr const std::vector<size_t>& shape( ) const noexcept { return m_shape; }
+		[[nodiscard]] constexpr const std::vector<size_t> channel_shape( ) const noexcept
 		{
-			return m_shape.size( ) < 2 ? std::span<size_t>( &m_shape[0], 1 ) : std::span<size_t>( m_shape.data( ), m_shape.size( ) - 1 );
+			return m_shape.size( ) < 2 ? std::vector<size_t>( ) : std::vector<size_t>( m_shape.begin( ), m_shape.end( ) - 1 );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& strides( ) const noexcept { return m_strides; }
+		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
 
 		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const
 		{

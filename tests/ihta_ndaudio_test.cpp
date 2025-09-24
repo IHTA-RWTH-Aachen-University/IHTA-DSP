@@ -40,3 +40,42 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 		REQUIRE_THAT( audio.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 16, 1 } ) );
 	}
 }
+
+TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
+{
+	SECTION( "Constructor with shape" )
+	{
+		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+
+		REQUIRE( audio_view.n_channels( ) == 6 );
+		REQUIRE( audio_view.n_samples( ) == 16 );
+		REQUIRE( audio_view.data_size( ) == 16 * 2 * 3 );
+		const auto shape = audio_view.shape( );
+		REQUIRE( shape.size( ) == 3 );
+		REQUIRE_THAT( shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 3, 16 } ) );
+		const auto channel_shape = audio_view.channel_shape( );
+		REQUIRE( channel_shape.size( ) == 2 );
+		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 3 } ) );
+		REQUIRE( audio_view.strides( ).size( ) == 3 );
+		REQUIRE_THAT( audio_view.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 16, 1 } ) );
+	}
+
+	SECTION( "Constructor with shape and strides" )
+	{
+		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.get( ), { 2, 16 }, { 48, 1 } );
+
+		REQUIRE( audio_view.n_channels( ) == 2 );
+		REQUIRE( audio_view.n_samples( ) == 16 );
+		REQUIRE( audio_view.data_size( ) == 32 );
+		const auto shape = audio_view.shape( );
+		REQUIRE( shape.size( ) == 2 );
+		REQUIRE_THAT( shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 16 } ) );
+		const auto channel_shape = audio_view.channel_shape( );
+		REQUIRE( channel_shape.size( ) == 1 );
+		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2 } ) );
+		REQUIRE( audio_view.strides( ).size( ) == 2 );
+		REQUIRE_THAT( audio_view.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 1 } ) );
+	}
+}
