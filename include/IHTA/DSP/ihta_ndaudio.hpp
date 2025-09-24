@@ -94,6 +94,37 @@ namespace IHTA::DSP
 		}
 		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
 
+		[[nodiscard]] constexpr IHTANDAudioView<T> slice_dim( size_t dim, size_t index ) const
+		{
+			if( m_ndim < 2 )
+			{
+				throw std::runtime_error( "Cannot slice dimensions of 1D audio data." );
+			}
+			if( dim >= m_ndim - 1 )
+			{
+				throw std::out_of_range( "Dimension " + std::to_string( dim ) + " out of range for slicing. Last dimension is samples and cannot be sliced." );
+			}
+			if( index >= m_shape[dim] )
+			{
+				throw std::out_of_range( "Index " + std::to_string( index ) + " out of range for dimension " + std::to_string( dim ) + " with size " +
+				                         std::to_string( m_shape[dim] ) + "." );
+			}
+			T* new_data = m_data + index * m_strides[dim];
+			std::vector<std::size_t> new_shape;
+			std::vector<std::size_t> new_strides;
+			new_shape.reserve( m_ndim - 1 );
+			new_strides.reserve( m_ndim - 1 );
+			for( size_t i = 0; i < m_ndim; ++i )
+			{
+				if( i != dim )
+				{
+					new_shape.push_back( m_shape[i] );
+					new_strides.push_back( m_strides[i] );
+				}
+			}
+			return IHTANDAudioView<T>( new_data, std::move( new_shape ), std::move( new_strides ) );
+		}
+
 		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const
 		{
 			if( m_shape.size( ) < 2 )
@@ -161,6 +192,7 @@ namespace IHTA::DSP
 			return m_shape.size( ) < 2 ? std::vector<size_t>( ) : std::vector<size_t>( m_shape.begin( ), m_shape.end( ) - 1 );
 		}
 		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
+		[[nodiscard]] constexpr IHTANDAudioView<T> slice_dim( size_t dim, size_t index ) const { return this->view( ).slice_dim( dim, index ); }
 		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const { return this->view( ).channel_slice( channel_indices ); }
 
 		[[nodiscard]] constexpr IHTANDAudioView<T> view( ) noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
