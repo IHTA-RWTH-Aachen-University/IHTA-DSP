@@ -386,9 +386,9 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 
 TEST_CASE( "IHTA_DSP::IHTANDAudioView/non-contiguous", "[Required][IHTANDAudioView]" )
 {
-    const size_t n_samples    = 4;
-    const size_t channel_jump = 10;
-	auto data = std::make_unique<float[]>( n_samples * 2 );
+	const size_t n_samples    = 4;
+	const size_t channel_jump = 10;
+	auto data                 = std::make_unique<float[]>( n_samples * 2 );
 	std::vector<float*> carray;
 	for( size_t i = 0; i < 6; ++i )
 	{
