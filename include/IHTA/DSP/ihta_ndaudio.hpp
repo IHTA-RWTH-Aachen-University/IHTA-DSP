@@ -53,33 +53,11 @@ namespace IHTA::DSP
 		}
 	} // namespace detail
 
-	template<typename Derived, typename T>
-	class IHTANDAudioAccessorBase
-	{
-	public:
-		using value_type = T;
-
-		[[nodiscard]] constexpr T* data( ) noexcept { return self( ).data_impl( ); }
-		[[nodiscard]] constexpr const T* data( ) const noexcept { return self( ).data_impl( ); }
-		[[nodiscard]] constexpr size_t data_size( ) const noexcept { return self( ).data_size_impl( ); }
-		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return self( ).n_samples_impl( ); }
-		[[nodiscard]] constexpr size_t n_channels( ) const noexcept { return self( ).n_channels_impl( ); }
-
-		[[nodiscard]] constexpr const std::span<size_t>& shape( ) const noexcept { return self( ).shape_impl( ); }
-		[[nodiscard]] constexpr const std::span<size_t>& channel_shape( ) const noexcept { return self( ).channel_shape_impl( ); }
-		[[nodiscard]] constexpr const std::span<size_t>& strides( ) const noexcept { return self( ).strides_impl( ); }
-
-		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const { return self( ).channel_slice_impl( channel_indices ); }
-
-	private:
-		[[nodiscard]] constexpr Derived& self( ) noexcept { return *static_cast<Derived*>( this ); }
-		[[nodiscard]] constexpr const Derived& self( ) const noexcept { return *static_cast<const Derived*>( this ); }
-	};
 
 	// TODO: maybe add a AudioChannel class, then the view can be a sort if vector of AudioChannel objects when slicing the channels
 
 	template<typename T>
-	class IHTANDAudioView : public IHTANDAudioAccessorBase<IHTANDAudioView<T>, T>
+	class IHTANDAudioView
 	{
 	public:
 		constexpr IHTANDAudioView( T* data, const std::vector<std::size_t>& shape )
@@ -98,26 +76,25 @@ namespace IHTA::DSP
 		{
 		}
 
-	protected:
-		[[nodiscard]] constexpr T* data_impl( ) noexcept { return m_data; }
-		[[nodiscard]] constexpr const T* data_impl( ) const noexcept { return m_data; }
-		[[nodiscard]] constexpr size_t data_size_impl( ) const noexcept
+		[[nodiscard]] constexpr T* data( ) noexcept { return m_data; }
+		[[nodiscard]] constexpr const T* data( ) const noexcept { return m_data; }
+		[[nodiscard]] constexpr size_t data_size( ) const noexcept
 		{
 			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
 		}
-		[[nodiscard]] constexpr size_t n_samples_impl( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
-		[[nodiscard]] constexpr size_t n_channels_impl( ) const noexcept
+		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
+		[[nodiscard]] constexpr size_t n_channels( ) const noexcept
 		{
 			return m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& shape_impl( ) const noexcept { return m_shape; }
-		[[nodiscard]] constexpr const std::span<size_t>& channel_shape_impl( ) const noexcept
+		[[nodiscard]] constexpr const std::span<size_t>& shape( ) const noexcept { return m_shape; }
+		[[nodiscard]] constexpr const std::span<size_t>& channel_shape( ) const noexcept
 		{
 			return m_shape.size( ) < 2 ? std::span<size_t>( &m_shape[0], 1 ) : std::span<size_t>( m_shape.data( ), m_shape.size( ) - 1 );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& strides_impl( ) const noexcept { return m_strides; }
+		[[nodiscard]] constexpr const std::span<size_t>& strides( ) const noexcept { return m_strides; }
 
-		[[nodiscard]] constexpr auto channel_slice_impl( std::initializer_list<std::size_t> channel_indices ) const
+		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const
 		{
 			if( m_shape.size( ) < 2 )
 			{
@@ -156,36 +133,43 @@ namespace IHTA::DSP
 	};
 
 	template<typename T>
-	class IHTANDAudio : public IHTANDAudioAccessorBase<IHTANDAudio<T>, T>
+	class IHTANDAudio
 	{
 	public:
-		constexpr explicit IHTANDAudio( const std::vector<std::size_t>& shape )
-		    : m_shape( shape )
-		    , m_strides( detail::compute_strides( m_shape ) )
-		    , m_data_size( std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) ) )
-		    , m_data( std::make_unique<T[]>( m_data_size ) )
+		constexpr explicit IHTANDAudio( size_t n_samples, const std::vector<std::size_t>& channel_shape = { } )
 		{
+			m_shape.resize( channel_shape.size( ) + 1 );
+			std::copy( channel_shape.begin( ), channel_shape.end( ), m_shape.begin( ) );
+			m_shape.back( ) = n_samples;
+
+			m_strides   = detail::compute_strides( m_shape );
+			m_data_size = std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
+			m_data      = std::make_unique<T[]>( m_data_size );
 		}
 
-	protected:
-		[[nodiscard]] constexpr T* data_impl( ) noexcept { return m_data.get( ); }
-		[[nodiscard]] constexpr const T* data_impl( ) const noexcept { return m_data.get( ); }
-		[[nodiscard]] constexpr size_t data_size_impl( ) const noexcept { return m_data_size; }
-		[[nodiscard]] constexpr size_t n_samples_impl( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
-		[[nodiscard]] constexpr size_t n_channels_impl( ) const noexcept
+		// constexpr explicit IHTANDAudio( const std::vector<std::size_t>& shape )
+		//     : m_shape( shape )
+		//     , m_strides( detail::compute_strides( m_shape ) )
+		//     , m_data_size( std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) ) )
+		//     , m_data( std::make_unique<T[]>( m_data_size ) )
+		// {
+		// }
+
+		[[nodiscard]] constexpr T* data( ) noexcept { return m_data.get( ); }
+		[[nodiscard]] constexpr const T* data( ) const noexcept { return m_data.get( ); }
+		[[nodiscard]] constexpr size_t data_size( ) const noexcept { return m_data_size; }
+		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
+		[[nodiscard]] constexpr size_t n_channels( ) const noexcept
 		{
 			return m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& shape_impl( ) const noexcept { return m_shape; }
-		[[nodiscard]] constexpr const std::span<size_t>& channel_shape_impl( ) const noexcept
+		[[nodiscard]] constexpr const std::span<size_t>& shape( ) const noexcept { return m_shape; }
+		[[nodiscard]] constexpr const std::span<size_t>& channel_shape( ) const noexcept
 		{
 			return m_shape.size( ) < 2 ? std::span<size_t>( &m_shape[0], 1 ) : std::span<size_t>( m_shape.data( ), m_shape.size( ) - 1 );
 		}
-		[[nodiscard]] constexpr const std::span<size_t>& strides_impl( ) const noexcept { return m_strides; }
-		[[nodiscard]] constexpr auto channel_slice_impl( std::initializer_list<std::size_t> channel_indices ) const
-		{
-			return this->view( ).channel_slice_impl( channel_indices );
-		}
+		[[nodiscard]] constexpr const std::span<size_t>& strides( ) const noexcept { return m_strides; }
+		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const { return this->view( ).channel_slice( channel_indices ); }
 
 		[[nodiscard]] constexpr IHTANDAudioView<T> view( ) noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
 		[[nodiscard]] constexpr const IHTANDAudioView<T> view( ) const noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
