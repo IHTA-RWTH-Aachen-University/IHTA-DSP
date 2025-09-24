@@ -249,20 +249,21 @@ namespace IHTA::DSP
 		using reference         = value_type&;
 		using pointer           = value_type*;
 
-		NonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_current( nullptr, 0 ) {}
+		NonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_shape( nullptr ), m_current( nullptr, 0 ) {}
 
-		NonContChannelIterator( T** data, size_t index, size_t channels_total, size_t n_samples )
-		    : m_channels_total( channels_total )
-		    , m_n_samples( n_samples )
-		    , m_data( data )
+		NonContChannelIterator( const std::vector<T*>& data, size_t index, const std::vector<size_t>& shape )
+		    : m_data( &data )
 		    , m_index( index )
+		    , m_shape( &shape )
 		    , m_current( nullptr, 0 )
 		{
+			m_channels_total = shape.empty( ) ? 0 : std::accumulate( shape.begin( ), shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
 		}
 
 		reference operator*( ) const
 		{
-			m_current = value_type( m_data[m_index], m_n_samples );
+			m_current = value_type( ( *m_data )[m_index], m_n_samples );
 			return m_current; // reference so auto& works
 		}
 
@@ -320,8 +321,9 @@ namespace IHTA::DSP
 		friend bool operator>=( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return !( a < b ); }
 
 	private:
-		T** m_data;
+		const std::vector<T*>* m_data;
 		size_t m_index;
+		const std::vector<size_t>* m_shape;
 		size_t m_channels_total = 0;
 		size_t m_n_samples      = 0;
 		mutable value_type m_current;
@@ -337,20 +339,21 @@ namespace IHTA::DSP
 		using reference         = value_type&;
 		using pointer           = value_type*;
 
-		ConstNonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_current( nullptr, 0 ) {}
+		ConstNonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_shape( nullptr ), m_current( nullptr, 0 ) {}
 
-		ConstNonContChannelIterator( T** data, size_t index, size_t channels_total, size_t n_samples )
-		    : m_channels_total( channels_total )
-		    , m_n_samples( n_samples )
-		    , m_data( data )
+		ConstNonContChannelIterator( const std::vector<T*>& data, size_t index, const std::vector<size_t>& shape )
+		    : m_data( &data )
 		    , m_index( index )
+		    , m_shape( &shape )
 		    , m_current( nullptr, 0 )
 		{
+			m_channels_total = shape.empty( ) ? 0 : std::accumulate( shape.begin( ), shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
 		}
 
 		const reference operator*( ) const
 		{
-			m_current = value_type( m_data[m_index], m_n_samples );
+			m_current = value_type( ( *m_data )[m_index], m_n_samples );
 			return m_current; // reference so auto& works
 		}
 
@@ -408,8 +411,9 @@ namespace IHTA::DSP
 		friend bool operator>=( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return !( a < b ); }
 
 	private:
-		T** m_data;
+		const std::vector<T*>* m_data;
 		size_t m_index;
+		const std::vector<size_t>* m_shape;
 		size_t m_channels_total = 0;
 		size_t m_n_samples      = 0;
 		mutable value_type m_current;

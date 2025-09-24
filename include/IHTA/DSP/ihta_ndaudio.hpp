@@ -187,12 +187,12 @@ namespace IHTA::DSP
 			return IHTANDAudioChannel<T>( m_channel_data_vec[flattened_channel_index], m_shape.back( ) );
 		}
 
-		// NonContChannelIterator<T> begin( ) { return NonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
-		// NonContChannelIterator<T> end( ) { return NonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
-		// ConstNonContChannelIterator<T> begin( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
-		// ConstNonContChannelIterator<T> end( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
-		// ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
-		// ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
+		NonContChannelIterator<T> begin( ) { return NonContChannelIterator<T>( m_channel_data_vec, 0, m_shape ); }
+		NonContChannelIterator<T> end( ) { return NonContChannelIterator<T>( m_channel_data_vec, n_channels( ), m_shape ); }
+		ConstNonContChannelIterator<T> begin( ) const { return ConstNonContChannelIterator<T>( m_channel_data_vec, 0, m_shape ); }
+		ConstNonContChannelIterator<T> end( ) const { return ConstNonContChannelIterator<T>( m_channel_data_vec, n_channels( ), m_shape ); }
+		ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( m_channel_data_vec, 0, m_shape ); }
+		ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( m_channel_data_vec, n_channels( ), m_shape ); }
 
 		[[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
 		{

@@ -142,37 +142,37 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2 } ) );
 	}
 
-	// SECTION( "Iterators/range access" )
-	// {
-	// 	const size_t n_samples    = 4;
-	// 	const size_t channel_jump = 10;
-	// 	std::vector<float> data( n_samples * 2 * 3 );
-	// 	IHTANDAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
+	SECTION( "Iterators/range access" )
+	{
+		const size_t n_samples    = 4;
+		const size_t channel_jump = 10;
+		std::vector<float> data( n_samples * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
 
-	// 	size_t channel_index = 0;
-	// 	for( auto& channel: audio_view )
-	// 	{
-	// 		REQUIRE( channel.n_samples( ) == n_samples );
-	// 		for( size_t i = 0; i < channel.n_samples( ); ++i )
-	// 		{
-	// 			channel[i] = static_cast<float>( channel_index * channel_jump + i );
-	// 		}
-	// 		++channel_index;
-	// 	}
-	// 	REQUIRE( channel_index == audio_view.n_channels( ) );
+		size_t channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( channel_index * channel_jump + i );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
 
-	// 	channel_index = 0;
-	// 	for( auto& channel: audio_view )
-	// 	{
-	// 		for( size_t i = 0; i < channel.n_samples( ); ++i )
-	// 		{
-	// 			CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
-	// 			CHECK( data[channel_index * 4 + i] == static_cast<float>( channel_index * channel_jump + i ) );
-	// 		}
-	// 		++channel_index;
-	// 	}
-	// 	REQUIRE( channel_index == audio_view.n_channels( ) );
-	// }
+		channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
+				CHECK( data[channel_index * 4 + i] == static_cast<float>( channel_index * channel_jump + i ) );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
+	}
 
 	SECTION( "C-array conversion" )
 	{
@@ -393,17 +393,17 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/make_noncont_ndaudio_view", "[Required][IH
 		REQUIRE( audio_view.data_size( ) == n_channels * n_samples );
 		REQUIRE_THAT( audio_view.shape( ), Catch::Matchers::Equals( std::vector<size_t> { n_channels, n_samples } ) );
 
-		// size_t channel_index = 0;
-		// for( auto& channel: audio_view )
-		// {
-		// 	REQUIRE( channel.n_samples( ) == n_samples );
-		// 	for( size_t i = 0; i < channel.n_samples( ); ++i )
-		// 	{
-		// 		CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
-		// 	}
-		// 	++channel_index;
-		// }
-		// REQUIRE( channel_index == audio_view.n_channels( ) );
+		size_t channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
 	};
 
 	SECTION( "From std::vector<std::vector<T>>" )
