@@ -56,30 +56,48 @@ namespace IHTA::DSP
 		}
 	} // namespace detail
 
-	template<typename T, bool Contiguous = true>
+	template<typename T>
 	class IHTANDAudioView
 	{
 	public:
-		constexpr IHTANDAudioView( T* data, const std::vector<std::size_t>& shape )
-		    : m_data( data )
-		    , m_ndim( shape.size( ) )
-		    , m_shape( shape )
-		    , m_strides( detail::compute_strides( m_shape ) )
+		constexpr IHTANDAudioView( T* data, const std::vector<std::size_t>& shape, std::vector<std::size_t> strides = { } ) : m_shape( shape ), m_ndim( shape.size( ) )
 		{
-			static_assert( Contiguous, "Only Contiguous=true is supported currently." );
+			if( strides.empty( ) )
+			{
+				strides = detail::compute_strides( m_shape );
+				strides = { strides.begin( ), strides.end( ) - 1 };
+				std::transform( strides.begin( ), strides.end( ), strides.begin( ),
+				                [this]( auto t_stride ) { return t_stride / ( m_shape.empty( ) ? 1 : m_shape.back( ) ); } );
+			}
+			m_strides                = std::move( strides );
+			const auto channel_count = m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+			m_channel_data_vec.resize( channel_count );
+			for( size_t i = 0; i < channel_count; ++i )
+			{
+				m_channel_data_vec[i] = data + i * shape.back( );
+			}
 		}
 
-		constexpr IHTANDAudioView( T* data, std::vector<std::size_t> shape, std::vector<std::size_t> strides )
-		    : m_data( data )
+		constexpr IHTANDAudioView( std::vector<T*>&& data_vec, const std::vector<std::size_t>& shape, std::vector<std::size_t> strides = { } )
+		    : m_shape( shape )
 		    , m_ndim( shape.size( ) )
-		    , m_shape( std::move( shape ) )
-		    , m_strides( std::move( strides ) )
+		    , m_channel_data_vec( std::move( data_vec ) )
 		{
-			static_assert( Contiguous, "Only Contiguous=true is supported currently." );
+			if( strides.empty( ) )
+			{
+				strides = detail::compute_strides( m_shape );
+				strides = { strides.begin( ), strides.end( ) - 1 };
+				std::transform( strides.begin( ), strides.end( ), strides.begin( ),
+				                [this]( auto t_stride ) { return t_stride / ( m_shape.empty( ) ? 1 : m_shape.back( ) ); } );
+			}
+			m_strides = std::move( strides );
+			if( m_channel_data_vec.size( ) !=
+			    ( m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) ) ) )
+			{
+				throw std::invalid_argument( "Data vector size does not match number of channels implied by shape." );
+			}
 		}
 
-		[[nodiscard]] constexpr T* data( ) noexcept { return m_data; }
-		[[nodiscard]] constexpr const T* data( ) const noexcept { return m_data; }
 		[[nodiscard]] constexpr size_t data_size( ) const noexcept
 		{
 			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
@@ -94,7 +112,6 @@ namespace IHTA::DSP
 		{
 			return m_shape.size( ) < 2 ? std::vector<size_t>( ) : std::vector<size_t>( m_shape.begin( ), m_shape.end( ) - 1 );
 		}
-		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
 
 		[[nodiscard]] constexpr IHTANDAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
 
@@ -113,20 +130,28 @@ namespace IHTA::DSP
 				throw std::out_of_range( "Index " + std::to_string( index ) + " out of range for dimension " + std::to_string( dim ) + " with size " +
 				                         std::to_string( m_shape[dim] ) + "." );
 			}
-			T* new_data = m_data + index * m_strides[dim];
+			std::vector<T*> new_data;
 			std::vector<std::size_t> new_shape;
-			std::vector<std::size_t> new_strides;
-			new_shape.reserve( m_ndim - 1 );
-			new_strides.reserve( m_ndim - 1 );
-			for( size_t i = 0; i < m_ndim; ++i )
+			new_shape.reserve( m_shape.size( ) - 1 );
+			new_data.resize( n_channels( ) / m_shape[dim] );
+			for( size_t d = 0; d < m_shape.size( ); ++d )
 			{
-				if( i != dim )
+				if( d != dim )
 				{
-					new_shape.push_back( m_shape[i] );
-					new_strides.push_back( m_strides[i] );
+					new_shape.push_back( m_shape[d] );
 				}
 			}
-			return IHTANDAudioView<T>( new_data, std::move( new_shape ), std::move( new_strides ) );
+			// channel pointer memory layout for 2D array: |0, 0|0, 1|0, shape[1]-1|1, 0|1, 1|...|shape[0]-1, shape[1]-1|
+			for( size_t ch = 0, idx = 0; ch < n_channels( ); ++ch )
+			{
+				size_t coord = ( ch / m_strides[dim] ) % m_shape[dim];
+				if( coord == index )
+				{
+					new_data[idx++] = m_channel_data_vec[ch];
+				}
+			}
+
+			return IHTANDAudioView<T>( std::move( new_data ), std::move( new_shape ) );
 		}
 
 		[[nodiscard]] constexpr IHTANDAudioChannel<T> channel_slice( std::initializer_list<std::size_t> channel_indices ) const
@@ -143,7 +168,7 @@ namespace IHTA::DSP
 
 			if( m_shape.size( ) < 2 )
 			{
-				return IHTANDAudioChannel<T>( m_data, m_shape.empty( ) ? 0 : m_shape.back( ) );
+				return IHTANDAudioChannel<T>( m_channel_data_vec[0], m_shape.empty( ) ? 0 : m_shape.back( ) );
 			}
 
 			auto channel_indices_it = channel_indices.begin( );
@@ -158,109 +183,33 @@ namespace IHTA::DSP
 				}
 			}
 
-			T* new_data = m_data + std::inner_product( channel_indices.begin( ), channel_indices.end( ), m_strides.begin( ), size_t( 0 ) );
-			return IHTANDAudioChannel<T>( new_data, m_shape.back( ) );
+			const auto flattened_channel_index = std::inner_product( channel_indices.begin( ), channel_indices.end( ), m_strides.begin( ), size_t( 0 ) );
+			return IHTANDAudioChannel<T>( m_channel_data_vec[flattened_channel_index], m_shape.back( ) );
 		}
 
-		ChannelIterator<T> begin( ) { return ChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
-		ChannelIterator<T> end( ) { return ChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
-		ConstChannelIterator<T> begin( ) const { return ConstChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
-		ConstChannelIterator<T> end( ) const { return ConstChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
-		ConstChannelIterator<T> cbegin( ) const { return ConstChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
-		ConstChannelIterator<T> cend( ) const { return ConstChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
+		// NonContChannelIterator<T> begin( ) { return NonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
+		// NonContChannelIterator<T> end( ) { return NonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
+		// ConstNonContChannelIterator<T> begin( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
+		// ConstNonContChannelIterator<T> end( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
+		// ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
+		// ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
 
-		[[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
-		{
-			const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
-			auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
-			for( size_t ch = 0; ch < n_channels; ++ch )
-			{
-				channel_ptrs[ch] = m_data.get( ) + ch * m_shape.back( );
-			}
-			return channel_ptrs; // RVO
-		}
+		// [[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
+		// {
+		// 	const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
+		// 	auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
+		// 	for( size_t ch = 0; ch < n_channels; ++ch )
+		// 	{
+		// 		channel_ptrs[ch] = m_data.get( ) + ch * m_shape.back( );
+		// 	}
+		// 	return channel_ptrs; // RVO
+		// }
 
 	private:
-		T* m_data          = nullptr;
-		std::size_t m_ndim = 0;
+		std::vector<T*> m_channel_data_vec;
 		std::vector<std::size_t> m_shape;
 		std::vector<std::size_t> m_strides;
-	};
-
-	template<typename T>
-	class IHTANDAudioView<T, false>
-	{
-	public:
-		constexpr IHTANDAudioView( T** data, const std::vector<std::size_t>& shape ) : m_channel_ptrs( data ), m_ndim( shape.size( ) ), m_shape( shape )
-		{
-			if( m_ndim > 2 )
-			{
-				throw std::invalid_argument( "Non-contiguous audio view only supports up to 2 dimensions (channels x samples)." );
-			}
-		}
-
-		constexpr IHTANDAudioView( std::vector<T*> data, const std::vector<std::size_t>& shape )
-		    : m_channel_ptrs_vec( std::move( data ) )
-		    , m_channel_ptrs( m_channel_ptrs_vec.data( ) )
-		    , m_ndim( shape.size( ) )
-		    , m_shape( shape )
-		{
-			if( m_ndim > 2 )
-			{
-				throw std::invalid_argument( "Non-contiguous audio view only supports up to 2 dimensions (channels x samples)." );
-			}
-		}
-
-		[[nodiscard]] constexpr T** data( ) noexcept { return m_channel_ptrs; }
-		[[nodiscard]] constexpr const T* const* data( ) const noexcept { return m_channel_ptrs; }
-
-		[[nodiscard]] constexpr size_t data_size( ) const noexcept
-		{
-			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
-		}
-		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
-		[[nodiscard]] constexpr size_t n_channels( ) const noexcept
-		{
-			return m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
-		}
-		[[nodiscard]] constexpr const std::vector<size_t>& shape( ) const noexcept { return m_shape; }
-		[[nodiscard]] constexpr const std::vector<size_t> channel_shape( ) const noexcept
-		{
-			return m_shape.size( ) < 2 ? std::vector<size_t>( ) : std::vector<size_t>( m_shape.begin( ), m_shape.end( ) - 1 );
-		}
-
-		[[nodiscard]] constexpr IHTANDAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
-
-		[[nodiscard]] constexpr IHTANDAudioChannel<T> channel_slice( std::initializer_list<std::size_t> channel_indices ) const
-		{
-			if( channel_indices.size( ) > 1 )
-			{
-				throw std::invalid_argument( "Non-Contiguous audio view only supports a single index for channel slicing." );
-			}
-			const auto channel_idx = *channel_indices.begin( );
-
-			if( channel_idx >= n_channels( ) )
-			{
-				throw std::out_of_range( "Channel index " + std::to_string( channel_idx ) + " out of range for audio view with " + std::to_string( n_channels( ) ) +
-				                         " channels." );
-			}
-			return IHTANDAudioChannel<T>( m_channel_ptrs[channel_idx], m_shape.empty( ) ? 0 : m_shape.back( ) );
-		}
-
-		[[nodiscard]] T** to_carray( ) const noexcept { return m_channel_ptrs; }
-
-		NonContChannelIterator<T> begin( ) { return NonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
-		NonContChannelIterator<T> end( ) { return NonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
-		ConstNonContChannelIterator<T> begin( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
-		ConstNonContChannelIterator<T> end( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
-		ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
-		ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
-
-	private:
-		std::vector<T*> m_channel_ptrs_vec;
-		T** m_channel_ptrs;
-		std::size_t m_ndim;
-		std::vector<std::size_t> m_shape;
+		std::size_t m_ndim = 0;
 	};
 
 	template<typename T>
@@ -326,19 +275,19 @@ namespace IHTA::DSP
 	};
 
 	template<typename T>
-	IHTANDAudioView<T, false> make_noncont_ndaudio_view( std::vector<std::vector<T>>& channel_data )
+	IHTANDAudioView<T> make_noncont_ndaudio_view( std::vector<std::vector<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& vec ) { return vec.data( ); } );
-		return IHTANDAudioView<T, false>( channel_ptrs, std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
+		return IHTANDAudioView<T>( std::move( channel_ptrs ), std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
 	}
 
 	template<typename T>
-	IHTANDAudioView<T, false> make_noncont_ndaudio_view( std::vector<std::valarray<T>>& channel_data )
+	IHTANDAudioView<T> make_noncont_ndaudio_view( std::vector<std::valarray<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& channel ) { return &channel[0]; } );
-		return IHTANDAudioView<T, false>( channel_ptrs, std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
+		return IHTANDAudioView<T>( std::move( channel_ptrs ), std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
 	}
 } // namespace IHTA::DSP
 
