@@ -26,11 +26,13 @@
 #include "IHTA/DSP/ihta_ndaudio_iterators.hpp"
 
 #include <IHTA_DSP_export.h>
+#include <algorithm>
 #include <memory>
 #include <numeric>
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <valarray>
 #include <vector>
 
 
@@ -197,6 +199,21 @@ namespace IHTA::DSP
 			}
 		}
 
+		constexpr IHTANDAudioView( std::vector<T*> data, const std::vector<std::size_t>& shape )
+		    : m_channel_ptrs_vec( std::move( data ) )
+		    , m_channel_ptrs( m_channel_ptrs_vec.data( ) )
+		    , m_ndim( shape.size( ) )
+		    , m_shape( shape )
+		{
+			if( m_ndim > 2 )
+			{
+				throw std::invalid_argument( "Non-contiguous audio view only supports up to 2 dimensions (channels x samples)." );
+			}
+		}
+
+		[[nodiscard]] constexpr T** data( ) noexcept { return m_channel_ptrs; }
+		[[nodiscard]] constexpr const T* const* data( ) const noexcept { return m_channel_ptrs; }
+
 		[[nodiscard]] constexpr size_t data_size( ) const noexcept
 		{
 			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
@@ -240,6 +257,7 @@ namespace IHTA::DSP
 		ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
 
 	private:
+		std::vector<T*> m_channel_ptrs_vec;
 		T** m_channel_ptrs;
 		std::size_t m_ndim;
 		std::vector<std::size_t> m_shape;
@@ -306,6 +324,22 @@ namespace IHTA::DSP
 		std::size_t m_data_size = 0;
 		std::unique_ptr<T[]> m_data;
 	};
+
+	template<typename T>
+	IHTANDAudioView<T, false> make_noncont_ndaudio_view( std::vector<std::vector<T>>& channel_data )
+	{
+		std::vector<T*> channel_ptrs( channel_data.size( ) );
+		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& vec ) { return vec.data( ); } );
+		return IHTANDAudioView<T, false>( channel_ptrs, std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
+	}
+
+	template<typename T>
+	IHTANDAudioView<T, false> make_noncont_ndaudio_view( std::vector<std::valarray<T>>& channel_data )
+	{
+		std::vector<T*> channel_ptrs( channel_data.size( ) );
+		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& channel ) { return &channel[0]; } );
+		return IHTANDAudioView<T, false>( channel_ptrs, std::vector<std::size_t> { channel_data.size( ), channel_data.empty( ) ? 0 : channel_data[0].size( ) } );
+	}
 } // namespace IHTA::DSP
 
 #endif
