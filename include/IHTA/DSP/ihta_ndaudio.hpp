@@ -232,6 +232,13 @@ namespace IHTA::DSP
 
 		[[nodiscard]] T** to_carray( ) const noexcept { return m_channel_ptrs; }
 
+		NonContChannelIterator<T> begin( ) { return NonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
+		NonContChannelIterator<T> end( ) { return NonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
+		ConstNonContChannelIterator<T> begin( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
+		ConstNonContChannelIterator<T> end( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
+		ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, 0, n_channels( ), n_samples( ) ); }
+		ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( m_channel_ptrs, n_channels( ), n_channels( ), n_samples( ) ); }
+
 	private:
 		T** m_channel_ptrs;
 		std::size_t m_ndim;

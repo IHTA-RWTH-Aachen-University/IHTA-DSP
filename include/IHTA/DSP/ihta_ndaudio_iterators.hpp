@@ -27,9 +27,9 @@
 #include <IHTA/DSP/ihta_ndaudio.hpp>
 #include <IHTA_DSP_export.h>
 #include <iterator>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
-#include <numeric>
 
 namespace IHTA::DSP
 {
@@ -135,6 +135,7 @@ namespace IHTA::DSP
 		size_t m_n_samples      = 0;
 		mutable value_type m_current;
 	};
+
 	template<typename T>
 	class ConstChannelIterator
 	{
@@ -238,8 +239,186 @@ namespace IHTA::DSP
 		mutable value_type m_current;
 	};
 
+	template<typename T>
+	class NonContChannelIterator
+	{
+	public:
+		using iterator_category = std::random_access_iterator_tag;
+		using value_type        = IHTANDAudioChannel<T>;
+		using difference_type   = std::ptrdiff_t;
+		using reference         = value_type&;
+		using pointer           = value_type*;
+
+		NonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_current( nullptr, 0 ) {}
+
+		NonContChannelIterator( T** data, size_t index, size_t channels_total, size_t n_samples )
+		    : m_channels_total( channels_total )
+		    , m_n_samples( n_samples )
+		    , m_data( data )
+		    , m_index( index )
+		    , m_current( nullptr, 0 )
+		{
+		}
+
+		reference operator*( ) const
+		{
+			m_current = value_type( m_data[m_index], m_n_samples );
+			return m_current; // reference so auto& works
+		}
+
+		NonContChannelIterator& operator++( )
+		{
+			++m_index;
+			return *this;
+		}
+		NonContChannelIterator operator++( int )
+		{
+			auto tmp = *this;
+			++( *this );
+			return tmp;
+		}
+		NonContChannelIterator& operator--( )
+		{
+			--m_index;
+			return *this;
+		}
+		NonContChannelIterator operator--( int )
+		{
+			auto tmp = *this;
+			--( *this );
+			return tmp;
+		}
+
+		NonContChannelIterator& operator+=( difference_type n )
+		{
+			m_index += n;
+			return *this;
+		}
+		NonContChannelIterator& operator-=( difference_type n )
+		{
+			m_index -= n;
+			return *this;
+		}
+
+		reference operator[]( difference_type n ) const
+		{
+			NonContChannelIterator tmp = *this;
+			tmp += n;
+			return *tmp;
+		}
+
+		friend NonContChannelIterator operator+( NonContChannelIterator it, difference_type n ) { return it += n; }
+		friend NonContChannelIterator operator-( NonContChannelIterator it, difference_type n ) { return it -= n; }
+		friend difference_type operator-( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return a.m_index - b.m_index; }
+		friend NonContChannelIterator operator+( difference_type n, NonContChannelIterator it ) { return it += n; }
+
+		friend bool operator==( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return a.m_index == b.m_index; }
+		friend bool operator!=( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return !( a == b ); }
+		friend bool operator<( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return a.m_index < b.m_index; }
+		friend bool operator>( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return b < a; }
+		friend bool operator<=( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return !( b < a ); }
+		friend bool operator>=( const NonContChannelIterator& a, const NonContChannelIterator& b ) { return !( a < b ); }
+
+	private:
+		T** m_data;
+		size_t m_index;
+		size_t m_channels_total = 0;
+		size_t m_n_samples      = 0;
+		mutable value_type m_current;
+	};
+
+	template<typename T>
+	class ConstNonContChannelIterator
+	{
+	public:
+		using iterator_category = std::random_access_iterator_tag;
+		using value_type        = IHTANDAudioChannel<T>;
+		using difference_type   = std::ptrdiff_t;
+		using reference         = value_type&;
+		using pointer           = value_type*;
+
+		ConstNonContChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_current( nullptr, 0 ) {}
+
+		ConstNonContChannelIterator( T** data, size_t index, size_t channels_total, size_t n_samples )
+		    : m_channels_total( channels_total )
+		    , m_n_samples( n_samples )
+		    , m_data( data )
+		    , m_index( index )
+		    , m_current( nullptr, 0 )
+		{
+		}
+
+		const reference operator*( ) const
+		{
+			m_current = value_type( m_data[m_index], m_n_samples );
+			return m_current; // reference so auto& works
+		}
+
+		ConstNonContChannelIterator& operator++( )
+		{
+			++m_index;
+			return *this;
+		}
+		ConstNonContChannelIterator operator++( int )
+		{
+			auto tmp = *this;
+			++( *this );
+			return tmp;
+		}
+		ConstNonContChannelIterator& operator--( )
+		{
+			--m_index;
+			return *this;
+		}
+		ConstNonContChannelIterator operator--( int )
+		{
+			auto tmp = *this;
+			--( *this );
+			return tmp;
+		}
+
+		ConstNonContChannelIterator& operator+=( difference_type n )
+		{
+			m_index += n;
+			return *this;
+		}
+		ConstNonContChannelIterator& operator-=( difference_type n )
+		{
+			m_index -= n;
+			return *this;
+		}
+
+		const reference operator[]( difference_type n ) const
+		{
+			ConstNonContChannelIterator tmp = *this;
+			tmp += n;
+			return *tmp;
+		}
+
+		friend ConstNonContChannelIterator operator+( ConstNonContChannelIterator it, difference_type n ) { return it += n; }
+		friend ConstNonContChannelIterator operator-( ConstNonContChannelIterator it, difference_type n ) { return it -= n; }
+		friend difference_type operator-( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return a.m_index - b.m_index; }
+		friend ConstNonContChannelIterator operator+( difference_type n, ConstNonContChannelIterator it ) { return it += n; }
+
+		friend bool operator==( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return a.m_index == b.m_index; }
+		friend bool operator!=( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return !( a == b ); }
+		friend bool operator<( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return a.m_index < b.m_index; }
+		friend bool operator>( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return b < a; }
+		friend bool operator<=( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return !( b < a ); }
+		friend bool operator>=( const ConstNonContChannelIterator& a, const ConstNonContChannelIterator& b ) { return !( a < b ); }
+
+	private:
+		T** m_data;
+		size_t m_index;
+		size_t m_channels_total = 0;
+		size_t m_n_samples      = 0;
+		mutable value_type m_current;
+	};
+
 	static_assert( std::random_access_iterator<ChannelIterator<float>> );
 	static_assert( std::random_access_iterator<ConstChannelIterator<float>> );
+	static_assert( std::random_access_iterator<NonContChannelIterator<float>> );
+	static_assert( std::random_access_iterator<ConstNonContChannelIterator<float>> );
 } // namespace IHTA::DSP
 
 #endif // INCLUDE_WATCHER_IHTA_DSP_IHTA_NDAUDIO_ITERATORS_HPP
