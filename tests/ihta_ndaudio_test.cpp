@@ -50,6 +50,35 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 		REQUIRE_THAT( view.channel_shape( ), Catch::Matchers::Equals( audio.channel_shape( ) ) );
 		REQUIRE_THAT( view.strides( ), Catch::Matchers::Equals( audio.strides( ) ) );
 	}
+	SECTION( "Iterators/range access" )
+	{
+		const size_t n_samples    = 4;
+		const size_t channel_jump = 10;
+		IHTANDAudio<float> audio( n_samples, { 2, 3 } );
+
+		size_t channel_index = 0;
+		for( auto& channel: audio )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( channel_index * channel_jump + i );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio.n_channels( ) );
+
+		channel_index = 0;
+		for( auto& channel: audio )
+		{
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio.n_channels( ) );
+	}
 }
 
 TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
@@ -88,6 +117,38 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2 } ) );
 		REQUIRE( audio_view.strides( ).size( ) == 2 );
 		REQUIRE_THAT( audio_view.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 1 } ) );
+	}
+
+	SECTION( "Iterators/range access" )
+	{
+		const size_t n_samples    = 4;
+		const size_t channel_jump = 10;
+		std::vector<float> data( n_samples * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
+
+		size_t channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( channel_index * channel_jump + i );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
+
+		channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
+				CHECK( data[channel_index * 4 + i] == static_cast<float>( channel_index * channel_jump + i ) );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
 	}
 }
 
