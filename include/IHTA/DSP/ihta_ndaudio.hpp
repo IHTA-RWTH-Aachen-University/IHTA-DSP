@@ -413,6 +413,17 @@ namespace IHTA::DSP
 		ConstChannelIterator<T> cbegin( ) const { return ConstChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
 		ConstChannelIterator<T> cend( ) const { return ConstChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
 
+		[[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
+		{
+			const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
+			auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
+			for( size_t ch = 0; ch < n_channels; ++ch )
+			{
+				channel_ptrs[ch] = m_data.get( ) + ch * m_shape.back( );
+			}
+			return channel_ptrs; // RVO
+		}
+
 	private:
 		T* m_data          = nullptr;
 		std::size_t m_ndim = 0;
@@ -463,6 +474,17 @@ namespace IHTA::DSP
 		ConstChannelIterator<T> end( ) const { return ConstChannelIterator<T>( data( ), n_channels( ), m_shape, m_strides ); }
 		ConstChannelIterator<T> cbegin( ) const { return ConstChannelIterator<T>( data( ), 0, m_shape, m_strides ); }
 		ConstChannelIterator<T> cend( ) const { return ConstChannelIterator<T>( data( ), n_channels( ), m_shape, m_strides ); }
+
+		[[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
+		{
+			const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
+			auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
+			for( size_t ch = 0; ch < n_channels; ++ch )
+			{
+				channel_ptrs[ch] = m_data.get( ) + ch * m_shape.back( );
+			}
+			return channel_ptrs; // RVO
+		}
 
 	private:
 		std::vector<std::size_t> m_shape;

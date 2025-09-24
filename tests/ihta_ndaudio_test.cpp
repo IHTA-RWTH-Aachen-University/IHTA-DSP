@@ -79,6 +79,34 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 		}
 		REQUIRE( channel_index == audio.n_channels( ) );
 	}
+	SECTION( "C-array conversion" )
+	{
+		IHTANDAudio<float> audio( 4, { 2, 3 } );
+		size_t count = 0;
+		for( auto& channel: audio )
+		{
+			for( auto& sample: channel )
+			{
+				sample = static_cast<float>( count++ );
+			}
+		}
+
+		auto carray          = audio.to_carray( );
+		count                = 0;
+		size_t channel_count = 0;
+		for( const auto& shape: audio.channel_shape( ) )
+		{
+			for( size_t i = 0; i < shape; ++i )
+			{
+				for( size_t j = 0; j < audio.n_samples( ); ++j )
+				{
+					REQUIRE( carray[channel_count][j] == static_cast<float>( count ) );
+					++count;
+				}
+				++channel_count;
+			}
+		}
+	}
 }
 
 TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
@@ -149,6 +177,35 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 			++channel_index;
 		}
 		REQUIRE( channel_index == audio_view.n_channels( ) );
+	}
+
+	SECTION( "C-array conversion" )
+	{
+		IHTANDAudio<float> audio( 4, { 2, 3 } );
+		size_t count = 0;
+		for( auto& channel: audio )
+		{
+			for( auto& sample: channel )
+			{
+				sample = static_cast<float>( count++ );
+			}
+		}
+
+		auto carray          = audio.to_carray( );
+		count                = 0;
+		size_t channel_count = 0;
+		for( const auto& shape: audio.channel_shape( ) )
+		{
+			for( size_t i = 0; i < shape; ++i )
+			{
+				for( size_t j = 0; j < audio.n_samples( ); ++j )
+				{
+					REQUIRE( carray[channel_count][j] == static_cast<float>( count ) );
+					++count;
+				}
+				++channel_count;
+			}
+		}
 	}
 }
 
