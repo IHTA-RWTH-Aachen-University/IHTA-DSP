@@ -463,7 +463,25 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/make_noncont_ndaudio_view", "[Required][IH
 	const size_t channel_jump = 10;
 	const size_t n_channels   = 3;
 
-	std::unique_ptr<IHTANDAudioView<float, false>> audio_view_ptr;
+	const auto audio_view_check = [&]( const IHTANDAudioView<float, false>& audio_view )
+	{
+		REQUIRE( audio_view.n_channels( ) == n_channels );
+		REQUIRE( audio_view.n_samples( ) == n_samples );
+		REQUIRE( audio_view.data_size( ) == n_channels * n_samples );
+		REQUIRE_THAT( audio_view.shape( ), Catch::Matchers::Equals( std::vector<size_t> { n_channels, n_samples } ) );
+
+		size_t channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
+	};
 
 	SECTION( "From std::vector<std::vector<T>>" )
 	{
@@ -475,7 +493,8 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/make_noncont_ndaudio_view", "[Required][IH
 				channel_data[ch][i] = static_cast<float>( ch * channel_jump + i );
 			}
 		}
-		audio_view_ptr = std::make_unique<IHTANDAudioView<float, false>>( make_noncont_ndaudio_view( channel_data ) );
+		const auto audio_view = make_noncont_ndaudio_view( channel_data );
+		audio_view_check( audio_view );
 	}
 
 	SECTION( "From std::vector<std::valarray<T>>" )
@@ -488,25 +507,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/make_noncont_ndaudio_view", "[Required][IH
 				channel_data[ch][i] = static_cast<float>( ch * channel_jump + i );
 			}
 		}
-		audio_view_ptr = std::make_unique<IHTANDAudioView<float, false>>( make_noncont_ndaudio_view( channel_data ) );
+		const auto audio_view = make_noncont_ndaudio_view( channel_data );
+		audio_view_check( audio_view );
 	}
-
-	const auto& audio_view = *audio_view_ptr;
-
-	REQUIRE( audio_view.n_channels( ) == n_channels );
-	REQUIRE( audio_view.n_samples( ) == n_samples );
-	REQUIRE( audio_view.data_size( ) == n_channels * n_samples );
-	REQUIRE_THAT( audio_view.shape( ), Catch::Matchers::Equals( std::vector<size_t> { n_channels, n_samples } ) );
-
-	size_t channel_index = 0;
-	for( auto& channel: audio_view )
-	{
-		REQUIRE( channel.n_samples( ) == n_samples );
-		for( size_t i = 0; i < channel.n_samples( ); ++i )
-		{
-			CHECK( channel[i] == static_cast<float>( channel_index * channel_jump + i ) );
-		}
-		++channel_index;
-	}
-	REQUIRE( channel_index == audio_view.n_channels( ) );
 }
