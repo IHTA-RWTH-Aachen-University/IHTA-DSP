@@ -210,7 +210,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]" )
+TEST_CASE( "IHTA_DSP::IHTANDAudioView/slice_dim", "[Required][IHTANDAudioView]" )
 {
 	SECTION( "Exceptions" )
 	{
@@ -270,7 +270,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudio/channel_slice", "[Required][IHTANDAudio]" )
+TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioView]" )
 {
 	SECTION( "Exceptions" )
 	{
