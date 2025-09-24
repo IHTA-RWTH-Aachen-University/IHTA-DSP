@@ -186,7 +186,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 			}
 		}
 
-		auto carray          = audio.to_carray( );
+		auto carray          = audio.view( ).to_carray( );
 		count                = 0;
 		size_t channel_count = 0;
 		for( const auto& shape: audio.channel_shape( ) )

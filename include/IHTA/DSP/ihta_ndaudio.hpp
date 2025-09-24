@@ -194,16 +194,16 @@ namespace IHTA::DSP
 		// ConstNonContChannelIterator<T> cbegin( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, 0, n_channels( ), n_samples( ) ); }
 		// ConstNonContChannelIterator<T> cend( ) const { return ConstNonContChannelIterator<T>( &m_channel_data_vec, n_channels( ), n_channels( ), n_samples( ) ); }
 
-		// [[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
-		// {
-		// 	const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
-		// 	auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
-		// 	for( size_t ch = 0; ch < n_channels; ++ch )
-		// 	{
-		// 		channel_ptrs[ch] = m_data.get( ) + ch * m_shape.back( );
-		// 	}
-		// 	return channel_ptrs; // RVO
-		// }
+		[[nodiscard]] std::unique_ptr<T*[]> to_carray( ) const noexcept
+		{
+			const size_t n_channels = m_shape.size( ) < 2 ? 1 : this->n_channels( );
+			auto channel_ptrs       = std::make_unique<T*[]>( n_channels );
+			for( size_t ch = 0; ch < n_channels; ++ch )
+			{
+				channel_ptrs[ch] = m_channel_data_vec[ch];
+			}
+			return channel_ptrs; // RVO
+		}
 
 	private:
 		std::vector<T*> m_channel_data_vec;
