@@ -125,6 +125,8 @@ namespace IHTA::DSP
 		}
 		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
 
+		[[nodiscard]] constexpr IHTANDAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
+
 		[[nodiscard]] constexpr IHTANDAudioView<T> slice_dim( size_t dim, size_t index ) const
 		{
 			if( m_ndim < 2 )
@@ -156,17 +158,21 @@ namespace IHTA::DSP
 			return IHTANDAudioView<T>( new_data, std::move( new_shape ), std::move( new_strides ) );
 		}
 
-		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const
+		[[nodiscard]] constexpr IHTANDAudioChannel<T> channel_slice( std::initializer_list<std::size_t> channel_indices ) const
 		{
-			if( m_shape.size( ) < 2 )
-			{
-				throw std::runtime_error( "Cannot slice channels of 1D audio data." );
-			}
-
 			const auto channel_shape = this->channel_shape( );
 			if( channel_indices.size( ) > channel_shape.size( ) )
 			{
 				throw std::invalid_argument( "Too many indices for channel slicing." );
+			}
+			if( channel_indices.size( ) < channel_shape.size( ) )
+			{
+				throw std::invalid_argument( "Too few indices for channel slicing." );
+			}
+
+			if( m_shape.size( ) < 2 )
+			{
+				return IHTANDAudioChannel<T>( m_data, m_shape.empty( ) ? 0 : m_shape.back( ) );
 			}
 
 			auto channel_indices_it = channel_indices.begin( );
@@ -182,9 +188,7 @@ namespace IHTA::DSP
 			}
 
 			T* new_data = m_data + std::inner_product( channel_indices.begin( ), channel_indices.end( ), m_strides.begin( ), size_t( 0 ) );
-			std::vector<std::size_t> new_shape( 1, m_shape.back( ) );
-			std::vector<std::size_t> new_strides( 1, m_strides.back( ) );
-			return IHTANDAudioView<T>( new_data, std::move( new_shape ), std::move( new_strides ) );
+			return IHTANDAudioChannel<T>( new_data, m_shape.back( ) );
 		}
 
 	private:
@@ -224,7 +228,9 @@ namespace IHTA::DSP
 		}
 		[[nodiscard]] constexpr const std::vector<size_t>& strides( ) const noexcept { return m_strides; }
 		[[nodiscard]] constexpr IHTANDAudioView<T> slice_dim( size_t dim, size_t index ) const { return this->view( ).slice_dim( dim, index ); }
+
 		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const { return this->view( ).channel_slice( channel_indices ); }
+		[[nodiscard]] constexpr IHTANDAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
 
 		[[nodiscard]] constexpr IHTANDAudioView<T> view( ) noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
 		[[nodiscard]] constexpr const IHTANDAudioView<T> view( ) const noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
