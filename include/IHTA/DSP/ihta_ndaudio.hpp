@@ -82,6 +82,13 @@ namespace IHTA::DSP
 			return m_data[sample_index];
 		}
 
+		[[nodiscard]] constexpr T* begin( ) noexcept { return m_data; }
+		[[nodiscard]] constexpr T* end( ) noexcept { return m_data + m_n_samples; }
+		[[nodiscard]] constexpr const T* begin( ) const noexcept { return m_data; }
+		[[nodiscard]] constexpr const T* end( ) const noexcept { return m_data + m_n_samples; }
+		[[nodiscard]] constexpr const T* cbegin( ) const noexcept { return m_data; }
+		[[nodiscard]] constexpr const T* cend( ) const noexcept { return m_data + m_n_samples; }
+
 	private:
 		T* m_data;
 		size_t m_n_samples;

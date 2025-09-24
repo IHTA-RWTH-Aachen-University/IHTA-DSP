@@ -128,6 +128,25 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 			REQUIRE( data[i] == static_cast<float>( i ) );
 		}
 	}
+
+	SECTION( "Iterators/range access" )
+	{
+		std::vector<float> data( 16 );
+		IHTANDAudioChannel<float> channel( data.data( ), 16 );
+		for( size_t i = 0; i < 16; ++i )
+		{
+			data[i] = static_cast<float>( i );
+		}
+		for( auto& sample: channel )
+		{
+			sample *= 2.0f;
+		}
+		for( size_t i = 0; i < 16; ++i )
+		{
+			REQUIRE( channel[i] == static_cast<float>( i ) * 2.0f );
+			REQUIRE( data[i] == static_cast<float>( i ) * 2.0f );
+		}
+	}
 }
 
 TEST_CASE( "IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]" )
