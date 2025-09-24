@@ -95,6 +95,214 @@ namespace IHTA::DSP
 	};
 
 	template<typename T>
+	class ChannelIterator
+	{
+	public:
+		using iterator_category = std::random_access_iterator_tag;
+		using value_type        = IHTANDAudioChannel<T>;
+		using difference_type   = std::ptrdiff_t;
+		using reference         = value_type&;
+		using pointer           = value_type*;
+
+		ChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_shape( nullptr ), m_strides( nullptr ), m_current( nullptr, 0 ) {}
+
+		ChannelIterator( T* data, size_t index, const std::vector<size_t>& shape, const std::vector<size_t>& strides )
+		    : m_data( data )
+		    , m_index( index )
+		    , m_shape( &shape )
+		    , m_strides( &strides )
+		    , m_current( nullptr, 0 )
+		{
+			m_channels_total = shape.empty( ) ? 0 : std::accumulate( shape.begin( ), shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
+		}
+
+		reference operator*( ) const
+		{
+			// compute offset into data for this channel
+			size_t offset = 0;
+			size_t idx    = m_index;
+			// Iterate over dimensions in reverse (last dimension first, except the sample dimension)
+			for( size_t rev_dim = m_shape->size( ) - 2 + 1; rev_dim-- > 0; )
+			{
+				size_t dim_size = ( *m_shape )[rev_dim];
+				size_t coord    = idx % dim_size;
+				idx /= dim_size;
+				offset += coord * ( *m_strides )[rev_dim];
+			}
+			m_current = value_type( m_data + offset, m_n_samples );
+			return m_current; // reference so auto& works
+		}
+
+		ChannelIterator& operator++( )
+		{
+			++m_index;
+			return *this;
+		}
+		ChannelIterator operator++( int )
+		{
+			auto tmp = *this;
+			++( *this );
+			return tmp;
+		}
+		ChannelIterator& operator--( )
+		{
+			--m_index;
+			return *this;
+		}
+		ChannelIterator operator--( int )
+		{
+			auto tmp = *this;
+			--( *this );
+			return tmp;
+		}
+
+		ChannelIterator& operator+=( difference_type n )
+		{
+			m_index += n;
+			return *this;
+		}
+		ChannelIterator& operator-=( difference_type n )
+		{
+			m_index -= n;
+			return *this;
+		}
+
+		reference operator[]( difference_type n ) const
+		{
+			ChannelIterator tmp = *this;
+			tmp += n;
+			return *tmp;
+		}
+
+		friend ChannelIterator operator+( ChannelIterator it, difference_type n ) { return it += n; }
+		friend ChannelIterator operator-( ChannelIterator it, difference_type n ) { return it -= n; }
+		friend difference_type operator-( const ChannelIterator& a, const ChannelIterator& b ) { return a.m_index - b.m_index; }
+		friend ChannelIterator operator+( difference_type n, ChannelIterator it ) { return it += n; }
+
+		friend bool operator==( const ChannelIterator& a, const ChannelIterator& b ) { return a.m_index == b.m_index; }
+		friend bool operator!=( const ChannelIterator& a, const ChannelIterator& b ) { return !( a == b ); }
+		friend bool operator<( const ChannelIterator& a, const ChannelIterator& b ) { return a.m_index < b.m_index; }
+		friend bool operator>( const ChannelIterator& a, const ChannelIterator& b ) { return b < a; }
+		friend bool operator<=( const ChannelIterator& a, const ChannelIterator& b ) { return !( b < a ); }
+		friend bool operator>=( const ChannelIterator& a, const ChannelIterator& b ) { return !( a < b ); }
+
+	private:
+		T* m_data;
+		size_t m_index;
+		const std::vector<size_t>* m_shape;
+		const std::vector<size_t>* m_strides;
+		size_t m_channels_total = 0;
+		size_t m_n_samples      = 0;
+		mutable value_type m_current;
+	};
+	template<typename T>
+	class ConstChannelIterator
+	{
+	public:
+		using iterator_category = std::random_access_iterator_tag;
+		using value_type        = IHTANDAudioChannel<T>;
+		using difference_type   = std::ptrdiff_t;
+		using reference         = value_type&;
+		using pointer           = value_type*;
+
+		ConstChannelIterator( ) : m_data( nullptr ), m_index( 0 ), m_shape( nullptr ), m_strides( nullptr ), m_current( nullptr, 0 ) {}
+
+		ConstChannelIterator( const T* data, size_t index, const std::vector<size_t>& shape, const std::vector<size_t>& strides )
+		    : m_data( data )
+		    , m_index( index )
+		    , m_shape( &shape )
+		    , m_strides( &strides )
+		    , m_current( nullptr, 0 )
+		{
+			m_channels_total = shape.empty( ) ? 0 : std::accumulate( shape.begin( ), shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
+		}
+
+		const reference operator*( ) const
+		{
+			// compute offset into data for this channel
+			size_t offset = 0;
+			size_t idx    = m_index;
+			// Iterate over dimensions in reverse (last dimension first, except the sample dimension)
+			for( size_t rev_dim = m_shape->size( ) - 2 + 1; rev_dim-- > 0; )
+			{
+				size_t dim_size = ( *m_shape )[rev_dim];
+				size_t coord    = idx % dim_size;
+				idx /= dim_size;
+				offset += coord * ( *m_strides )[rev_dim];
+			}
+			m_current = value_type( m_data + offset, m_n_samples );
+			return m_current; // reference so auto& works
+		}
+
+		ConstChannelIterator& operator++( )
+		{
+			++m_index;
+			return *this;
+		}
+		ConstChannelIterator operator++( int )
+		{
+			auto tmp = *this;
+			++( *this );
+			return tmp;
+		}
+		ConstChannelIterator& operator--( )
+		{
+			--m_index;
+			return *this;
+		}
+		ConstChannelIterator operator--( int )
+		{
+			auto tmp = *this;
+			--( *this );
+			return tmp;
+		}
+
+		ConstChannelIterator& operator+=( difference_type n )
+		{
+			m_index += n;
+			return *this;
+		}
+		ConstChannelIterator& operator-=( difference_type n )
+		{
+			m_index -= n;
+			return *this;
+		}
+
+		const reference operator[]( difference_type n ) const
+		{
+			ConstChannelIterator tmp = *this;
+			tmp += n;
+			return *tmp;
+		}
+
+		friend ConstChannelIterator operator+( ConstChannelIterator it, difference_type n ) { return it += n; }
+		friend ConstChannelIterator operator-( ConstChannelIterator it, difference_type n ) { return it -= n; }
+		friend difference_type operator-( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return a.m_index - b.m_index; }
+		friend ConstChannelIterator operator+( difference_type n, ConstChannelIterator it ) { return it += n; }
+
+		friend bool operator==( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return a.m_index == b.m_index; }
+		friend bool operator!=( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return !( a == b ); }
+		friend bool operator<( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return a.m_index < b.m_index; }
+		friend bool operator>( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return b < a; }
+		friend bool operator<=( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return !( b < a ); }
+		friend bool operator>=( const ConstChannelIterator& a, const ConstChannelIterator& b ) { return !( a < b ); }
+
+	private:
+		T* m_data;
+		size_t m_index;
+		const std::vector<size_t>* m_shape;
+		const std::vector<size_t>* m_strides;
+		size_t m_channels_total = 0;
+		size_t m_n_samples      = 0;
+		mutable value_type m_current;
+	};
+
+	static_assert( std::random_access_iterator<ChannelIterator<float>> );
+	static_assert( std::random_access_iterator<ConstChannelIterator<float>> );
+
+	template<typename T>
 	class IHTANDAudioView
 	{
 	public:
@@ -198,6 +406,13 @@ namespace IHTA::DSP
 			return IHTANDAudioChannel<T>( new_data, m_shape.back( ) );
 		}
 
+		ChannelIterator<T> begin( ) { return ChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
+		ChannelIterator<T> end( ) { return ChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
+		ConstChannelIterator<T> begin( ) const { return ConstChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
+		ConstChannelIterator<T> end( ) const { return ConstChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
+		ConstChannelIterator<T> cbegin( ) const { return ConstChannelIterator<T>( m_data, 0, m_shape, m_strides ); }
+		ConstChannelIterator<T> cend( ) const { return ConstChannelIterator<T>( m_data, n_channels( ), m_shape, m_strides ); }
+
 	private:
 		T* m_data          = nullptr;
 		std::size_t m_ndim = 0;
@@ -241,6 +456,13 @@ namespace IHTA::DSP
 
 		[[nodiscard]] constexpr IHTANDAudioView<T> view( ) noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
 		[[nodiscard]] constexpr const IHTANDAudioView<T> view( ) const noexcept { return IHTANDAudioView<T>( m_data.get( ), m_shape ); }
+
+		ChannelIterator<T> begin( ) { return ChannelIterator<T>( data( ), 0, m_shape, m_strides ); }
+		ChannelIterator<T> end( ) { return ChannelIterator<T>( data( ), n_channels( ), m_shape, m_strides ); }
+		ConstChannelIterator<T> begin( ) const { return ConstChannelIterator<T>( data( ), 0, m_shape, m_strides ); }
+		ConstChannelIterator<T> end( ) const { return ConstChannelIterator<T>( data( ), n_channels( ), m_shape, m_strides ); }
+		ConstChannelIterator<T> cbegin( ) const { return ConstChannelIterator<T>( data( ), 0, m_shape, m_strides ); }
+		ConstChannelIterator<T> cend( ) const { return ConstChannelIterator<T>( data( ), n_channels( ), m_shape, m_strides ); }
 
 	private:
 		std::vector<std::size_t> m_shape;
