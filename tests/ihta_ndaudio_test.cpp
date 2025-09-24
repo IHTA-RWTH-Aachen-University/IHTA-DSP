@@ -39,6 +39,17 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 		REQUIRE( audio.strides( ).size( ) == 3 );
 		REQUIRE_THAT( audio.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 16, 1 } ) );
 	}
+	SECTION( "View from Audio" )
+	{
+		IHTANDAudio<float> audio( 16, { 2, 3 } );
+		const auto view = audio.view( );
+		REQUIRE( view.n_channels( ) == audio.n_channels( ) );
+		REQUIRE( view.n_samples( ) == audio.n_samples( ) );
+		REQUIRE( view.data_size( ) == audio.data_size( ) );
+		REQUIRE_THAT( view.shape( ), Catch::Matchers::Equals( audio.shape( ) ) );
+		REQUIRE_THAT( view.channel_shape( ), Catch::Matchers::Equals( audio.channel_shape( ) ) );
+		REQUIRE_THAT( view.strides( ), Catch::Matchers::Equals( audio.strides( ) ) );
+	}
 }
 
 TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
