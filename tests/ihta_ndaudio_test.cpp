@@ -383,3 +383,54 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 		REQUIRE( data[16] == -1.0f );
 	}
 }
+
+TEST_CASE( "IHTA_DSP::IHTANDAudioView/non-contiguous", "[Required][IHTANDAudioView]" )
+{
+	auto data = std::make_unique<float[]>( 16 * 2 );
+	std::vector<float*> carray;
+	for( size_t i = 0; i < 6; ++i )
+	{
+		carray.push_back( data.get( ) + i * 16 );
+	}
+	SECTION( "Constructor with shape" )
+	{
+		IHTANDAudioView<float, false> audio_view( carray.data( ), std::vector<std::size_t> { 2, 16 } );
+
+		REQUIRE( audio_view.n_channels( ) == 2 );
+		REQUIRE( audio_view.n_samples( ) == 16 );
+		REQUIRE( audio_view.data_size( ) == 16 * 2 );
+		const auto shape = audio_view.shape( );
+		REQUIRE( shape.size( ) == 2 );
+		REQUIRE_THAT( shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 16 } ) );
+		const auto channel_shape = audio_view.channel_shape( );
+		REQUIRE( channel_shape.size( ) == 1 );
+		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2 } ) );
+	}
+	SECTION( "C-array conversion" )
+	{
+		IHTANDAudioView<float, false> audio_view( carray.data( ), std::vector<std::size_t> { 2, 16 } );
+
+		const auto carray_out = audio_view.to_carray( );
+		REQUIRE( carray_out == carray.data( ) );
+		REQUIRE_THAT( std::vector<float*>( carray_out, carray_out + 6 ), Catch::Matchers::Equals( carray ) );
+	}
+	SECTION( "channel_slice exceptions" )
+	{
+		IHTANDAudioView<float, false> audio_view( carray.data( ), std::vector<std::size_t> { 2, 16 } );
+
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0, 1 } ), std::invalid_argument );
+		REQUIRE_NOTHROW( audio_view.channel_slice( { 0 } ) );
+	}
+	SECTION( "channel_slice correct" )
+	{
+		IHTANDAudioView<float, false> audio_view( carray.data( ), std::vector<std::size_t> { 2, 16 } );
+
+		auto slice0 = audio_view.channel_slice( { 0 } );
+		REQUIRE( slice0.n_samples( ) == 16 );
+		REQUIRE( slice0.data( ) == carray[0] );
+
+		auto slice1 = audio_view.channel_slice( { 1 } );
+		REQUIRE( slice1.n_samples( ) == 16 );
+		REQUIRE( slice1.data( ) == carray[1] );
+	}
+}

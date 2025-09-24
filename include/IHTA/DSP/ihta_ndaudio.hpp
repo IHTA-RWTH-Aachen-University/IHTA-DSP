@@ -302,7 +302,7 @@ namespace IHTA::DSP
 	static_assert( std::random_access_iterator<ChannelIterator<float>> );
 	static_assert( std::random_access_iterator<ConstChannelIterator<float>> );
 
-	template<typename T>
+	template<typename T, bool Contiguous = true>
 	class IHTANDAudioView
 	{
 	public:
@@ -312,6 +312,7 @@ namespace IHTA::DSP
 		    , m_shape( shape )
 		    , m_strides( detail::compute_strides( m_shape ) )
 		{
+			static_assert( Contiguous, "Only Contiguous=true is supported currently." );
 		}
 
 		constexpr IHTANDAudioView( T* data, std::vector<std::size_t> shape, std::vector<std::size_t> strides )
@@ -320,6 +321,7 @@ namespace IHTA::DSP
 		    , m_shape( std::move( shape ) )
 		    , m_strides( std::move( strides ) )
 		{
+			static_assert( Contiguous, "Only Contiguous=true is supported currently." );
 		}
 
 		[[nodiscard]] constexpr T* data( ) noexcept { return m_data; }
@@ -429,6 +431,59 @@ namespace IHTA::DSP
 		std::size_t m_ndim = 0;
 		std::vector<std::size_t> m_shape;
 		std::vector<std::size_t> m_strides;
+	};
+
+	template<typename T>
+	class IHTANDAudioView<T, false>
+	{
+	public:
+		constexpr IHTANDAudioView( T** data, const std::vector<std::size_t>& shape ) : m_channel_ptrs( data ), m_ndim( shape.size( ) ), m_shape( shape )
+		{
+			if( m_ndim > 2 )
+			{
+				throw std::invalid_argument( "Non-contiguous audio view only supports up to 2 dimensions (channels x samples)." );
+			}
+		}
+
+		[[nodiscard]] constexpr size_t data_size( ) const noexcept
+		{
+			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
+		}
+		[[nodiscard]] constexpr size_t n_samples( ) const noexcept { return m_shape.empty( ) ? 0 : m_shape.back( ); }
+		[[nodiscard]] constexpr size_t n_channels( ) const noexcept
+		{
+			return m_shape.size( ) < 2 ? 1 : std::accumulate( m_shape.begin( ), m_shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) );
+		}
+		[[nodiscard]] constexpr const std::vector<size_t>& shape( ) const noexcept { return m_shape; }
+		[[nodiscard]] constexpr const std::vector<size_t> channel_shape( ) const noexcept
+		{
+			return m_shape.size( ) < 2 ? std::vector<size_t>( ) : std::vector<size_t>( m_shape.begin( ), m_shape.end( ) - 1 );
+		}
+
+		[[nodiscard]] constexpr IHTANDAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
+
+		[[nodiscard]] constexpr IHTANDAudioChannel<T> channel_slice( std::initializer_list<std::size_t> channel_indices ) const
+		{
+			if( channel_indices.size( ) > 1 )
+			{
+				throw std::invalid_argument( "Non-Contiguous audio view only supports a single index for channel slicing." );
+			}
+			const auto channel_idx = *channel_indices.begin( );
+
+			if( channel_idx >= n_channels( ) )
+			{
+				throw std::out_of_range( "Channel index " + std::to_string( channel_idx ) + " out of range for audio view with " + std::to_string( n_channels( ) ) +
+				                         " channels." );
+			}
+			return IHTANDAudioChannel<T>( m_channel_ptrs[channel_idx], m_shape.empty( ) ? 0 : m_shape.back( ) );
+		}
+
+		[[nodiscard]] T** to_carray( ) const noexcept { return m_channel_ptrs; }
+
+	private:
+		T** m_channel_ptrs;
+		std::size_t m_ndim;
+		std::vector<std::size_t> m_shape;
 	};
 
 	template<typename T>
