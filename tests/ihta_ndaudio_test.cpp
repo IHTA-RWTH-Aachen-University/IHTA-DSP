@@ -90,3 +90,62 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 		REQUIRE_THAT( audio_view.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 48, 1 } ) );
 	}
 }
+
+TEST_CASE("IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]")
+{
+    SECTION("Exceptions")
+    {
+        auto data = std::make_unique<float[]>(16 * 2 * 3);
+        IHTANDAudioView<float> audio_view(data.get(), {2, 3, 16});
+
+        REQUIRE_THROWS_AS(audio_view.slice_dim(2, 0), std::out_of_range);
+        REQUIRE_THROWS_AS(audio_view.slice_dim(3, 0), std::out_of_range);
+        REQUIRE_THROWS_AS(audio_view.slice_dim(0, 2), std::out_of_range);
+
+        IHTANDAudioView<float> audio_view_1d(data.get(), {16});
+        REQUIRE_THROWS_AS(audio_view_1d.slice_dim(0, 0), std::runtime_error);
+    }
+
+    SECTION("Slicing Correct")
+    {
+        auto data = std::make_unique<float[]>(16 * 2 * 3);
+        IHTANDAudioView<float> audio_view(data.get(), {2, 3, 16});
+
+        auto slice0 = audio_view.slice_dim(0, 1);
+        REQUIRE(slice0.n_channels() == 3);
+        REQUIRE(slice0.n_samples() == 16);
+        REQUIRE(slice0.data_size() == 48);
+        REQUIRE_THAT(slice0.shape(), Catch::Matchers::Equals(std::vector<size_t>{3, 16}));
+        REQUIRE_THAT(slice0.strides(), Catch::Matchers::Equals(std::vector<size_t>{16, 1}));
+
+        auto slice1 = audio_view.slice_dim(1, 2);
+        REQUIRE(slice1.n_channels() == 2);
+        REQUIRE(slice1.n_samples() == 16);
+        REQUIRE(slice1.data_size() == 32);
+        REQUIRE_THAT(slice1.shape(), Catch::Matchers::Equals(std::vector<size_t>{2, 16}));
+        REQUIRE_THAT(slice1.strides(), Catch::Matchers::Equals(std::vector<size_t>{48, 1}));
+    }
+
+    SECTION("Slicing correct, data access")
+    {
+        std::vector<float> data(16 * 2 * 3);
+        for (size_t i = 0; i < data.size(); ++i) {
+            data[i] = static_cast<float>(i);
+        }
+        IHTANDAudioView<float> audio_view(data.data(), {2, 3, 16});
+
+        auto slice0 = audio_view.slice_dim(0, 1);
+        REQUIRE(slice0.data() == data.data() + 48); // 1 * stride[0] = 1 * 48 = 48
+        REQUIRE(slice0.data()[0] == 48.0f);
+        REQUIRE(slice0.data()[47] == 95.0f);
+
+        auto slice1 = audio_view.slice_dim(1, 2);
+        REQUIRE(slice1.data() == data.data() + 32); // 2 * stride[1] = 2 * 16 = 32
+        REQUIRE(slice1.data()[0] == 32.0f);
+        REQUIRE(slice1.data()[31] == 63.0f);
+
+        // test that we can modify data through the slice
+        slice1.data()[0] = -1.0f;
+        REQUIRE(data[32] == -1.0f);
+    }
+}
