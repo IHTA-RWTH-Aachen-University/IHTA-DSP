@@ -189,3 +189,60 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio/slice_dim", "[Required][IHTANDAudio]" )
 		REQUIRE( data[32] == -1.0f );
 	}
 }
+
+TEST_CASE( "IHTA_DSP::IHTANDAudio/channel_slice", "[Required][IHTANDAudio]" )
+{
+	SECTION( "Exceptions" )
+	{
+		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0, 3 } ), std::out_of_range );
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { 2, 0 } ), std::out_of_range );
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0, 0, 0 } ), std::invalid_argument );
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0 } ), std::invalid_argument );
+		REQUIRE_THROWS_AS( audio_view.channel_slice( { } ), std::invalid_argument );
+
+		IHTANDAudioView<float> audio_view_1d( data.get( ), { 16 } );
+		REQUIRE_NOTHROW( audio_view_1d.channel_slice( { } ) );
+		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 0 } ), std::invalid_argument );
+		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 1 } ), std::invalid_argument );
+	}
+
+	SECTION( "Slicing Correct" )
+	{
+		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
+		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+
+		auto slice0 = audio_view.channel_slice( { 1, 2 } );
+		REQUIRE( slice0.n_samples( ) == 16 );
+
+		auto slice1 = audio_view.channel_slice( { 0, 0 } );
+		REQUIRE( slice1.n_samples( ) == 16 );
+	}
+
+	SECTION( "Slicing correct, data access and modification" )
+	{
+		std::vector<float> data( 16 * 2 );
+		for( size_t i = 0; i < data.size( ); ++i )
+		{
+			data[i] = static_cast<float>( i );
+		}
+		IHTANDAudioView<float> audio_view( data.data( ), { 2, 16 } );
+
+		auto slice0 = audio_view[{ 0 }];
+		REQUIRE( slice0.data( ) == data.data( ) ); // (0 * stride[0]) = (0 * 16) = 0
+		REQUIRE( slice0.data( )[0] == 0.0f );
+		REQUIRE( slice0.data( )[15] == 15.0f );
+
+
+		auto slice1 = audio_view[{ 1 }];
+		REQUIRE( slice1.data( ) == data.data( ) + 16 ); // (1 * stride[0]) = (1 * 16) = 16
+		REQUIRE( slice1.data( )[0] == 16.0f );
+		REQUIRE( slice1.data( )[15] == 31.0f );
+
+		// test that we can modify data through the slice
+		slice1.data( )[0] = -1.0f;
+		REQUIRE( data[16] == -1.0f );
+	}
+}
