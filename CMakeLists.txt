@@ -27,9 +27,12 @@ option (DEVELOPER_MODE "Enable developer mode (extra warnings, testing, ...)" ON
 
 # ---End: Options---
 
+add_subdirectory (external_libs)
+
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp include/IHTA/DSP/ihta_ndaudio.hpp
+	SOURCES src/IHTA/DSP/spatialization/ihta_spatialization.cpp include/IHTA/DSP/ihta_dsp.hpp
+			include/IHTA/DSP/ihta_ndaudio.hpp
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
@@ -46,6 +49,32 @@ if (DEVELOPER_MODE)
 		target_compile_options (${LIB_TARGET} PRIVATE /W4 /WX)
 	endif ()
 endif ()
+
+generate_data_structures (
+	${PROJECT_NAME}
+	DEV_MODE
+	${DEVELOPER_MODE}
+	IDL_FILE
+	idl/configs.webidl
+	AUTHOR_NAME
+	"Pascal Palenda"
+	AUTHOR_MAIL
+	"ppa@akustik.rwth-aachen.de"
+	NAMESPACE
+	"IHTA::DSP"
+	LICENCE
+	"Apache License 2.0"
+	OUTPUT_HEADER_DIR
+	"include/IHTA/DSP"
+	OUTPUT_CPP
+	"configs.hpp"
+	IN_SOURCE_PATH
+	${CMAKE_CURRENT_SOURCE_DIR}
+	USE_IN_SOURCE
+	TRUE
+)
+
+target_link_system_libraries (${LIB_TARGET} PUBLIC poly-scribe::poly-scribe)
 
 packageProject (
 	NAME ${PROJECT_NAME}

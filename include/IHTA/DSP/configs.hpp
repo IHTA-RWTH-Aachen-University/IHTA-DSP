@@ -1,0 +1,36 @@
+/**
+ * \file configs.hpp
+ * \brief Automatically generated using poly-scribe-code-gen.
+ * \author Pascal Palenda ppa@akustik.rwth-aachen.de
+ * \copyright
+ * Copyright (c) 2025-present Pascal Palenda
+ * Distributed under the Apache License 2.0 licence.
+ */
+
+#pragma once
+
+#include <poly-scribe/poly-scribe.hpp>
+
+// NOLINTBEGIN
+
+namespace IHTA::DSP {
+
+    // Forward declarations
+    struct SpatializationConfigBase;
+    struct AmbisonicsConfig;
+
+
+
+    using SpatializationConfigBase_t = rfl::TaggedUnion<"type", SpatializationConfigBase, AmbisonicsConfig>;
+
+    struct SpatializationConfigBase {
+    };
+
+    struct AmbisonicsConfig {
+        // Inherited from SpatializationConfigBase
+        std::optional<unsigned long> order;
+    };
+
+}  // namespace IHTA::DSP
+
+// NOLINTEND
