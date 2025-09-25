@@ -29,10 +29,10 @@
 namespace IHTA::DSP
 {
 	template<typename T>
-	class IHTANDAudioChannel
+	class NdAudioChannel
 	{
 	public:
-		constexpr IHTANDAudioChannel( T* data, size_t n_samples ) : m_data( data ), m_n_samples( n_samples ) {}
+		constexpr NdAudioChannel( T* data, size_t n_samples ) : m_data( data ), m_n_samples( n_samples ) {}
 
 		[[nodiscard]] constexpr T* data( ) noexcept { return m_data; }
 		[[nodiscard]] constexpr const T* data( ) const noexcept { return m_data; }

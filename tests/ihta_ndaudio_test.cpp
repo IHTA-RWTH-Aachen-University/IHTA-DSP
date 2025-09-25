@@ -249,12 +249,12 @@ TEST_CASE( "IHTA_DSP::NdAudioView", "[Required][NdAudioView]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
+TEST_CASE( "IHTA_DSP::NdAudioChannel", "[Required][NdAudioChannel]" )
 {
 	SECTION( "Constructor and properties" )
 	{
 		auto data = std::make_unique<float[]>( 16 );
-		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+		NdAudioChannel<float> channel( data.get( ), 16 );
 
 		REQUIRE( channel.n_samples( ) == 16 );
 		REQUIRE( channel.data( ) == data.get( ) );
@@ -263,7 +263,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 	SECTION( "operator[], exceptions" )
 	{
 		auto data = std::make_unique<float[]>( 16 );
-		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+		NdAudioChannel<float> channel( data.get( ), 16 );
 
 		REQUIRE_THROWS_AS( channel[16], std::out_of_range );
 		REQUIRE_THROWS_AS( channel[100], std::out_of_range );
@@ -274,7 +274,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 	SECTION( "operator[], data access and modification" )
 	{
 		auto data = std::make_unique<float[]>( 16 );
-		IHTANDAudioChannel<float> channel( data.get( ), 16 );
+		NdAudioChannel<float> channel( data.get( ), 16 );
 
 		for( size_t i = 0; i < 16; ++i )
 		{
@@ -290,7 +290,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 	SECTION( "Iterators/range access" )
 	{
 		std::vector<float> data( 16 );
-		IHTANDAudioChannel<float> channel( data.data( ), 16 );
+		NdAudioChannel<float> channel( data.data( ), 16 );
 		for( size_t i = 0; i < 16; ++i )
 		{
 			data[i] = static_cast<float>( i );

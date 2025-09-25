@@ -38,7 +38,7 @@ namespace IHTA::DSP
 	{
 	public:
 		using iterator_category = std::random_access_iterator_tag;
-		using value_type        = IHTANDAudioChannel<T>;
+		using value_type        = NdAudioChannel<T>;
 		using difference_type   = std::ptrdiff_t;
 		using reference         = value_type&;
 		using pointer           = value_type*;
@@ -141,7 +141,7 @@ namespace IHTA::DSP
 	{
 	public:
 		using iterator_category = std::random_access_iterator_tag;
-		using value_type        = IHTANDAudioChannel<T>;
+		using value_type        = NdAudioChannel<T>;
 		using difference_type   = std::ptrdiff_t;
 		using reference         = value_type&;
 		using pointer           = value_type*;
@@ -244,7 +244,7 @@ namespace IHTA::DSP
 	{
 	public:
 		using iterator_category = std::random_access_iterator_tag;
-		using value_type        = IHTANDAudioChannel<T>;
+		using value_type        = NdAudioChannel<T>;
 		using difference_type   = std::ptrdiff_t;
 		using reference         = value_type&;
 		using pointer           = value_type*;
@@ -334,7 +334,7 @@ namespace IHTA::DSP
 	{
 	public:
 		using iterator_category = std::random_access_iterator_tag;
-		using value_type        = IHTANDAudioChannel<T>;
+		using value_type        = NdAudioChannel<T>;
 		using difference_type   = std::ptrdiff_t;
 		using reference         = value_type&;
 		using pointer           = value_type*;
