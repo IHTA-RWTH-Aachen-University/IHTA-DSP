@@ -122,6 +122,16 @@ namespace IHTA::DSP
 
 		[[nodiscard]] constexpr NdAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
 
+		[[nodiscard]] constexpr NdAudioChannel<T> operator[]( size_t channel_index ) const
+		{
+			if( channel_index >= n_channels( ) )
+			{
+				throw std::out_of_range( "Channel index " + std::to_string( channel_index ) + " out of range for audio with " + std::to_string( n_channels( ) ) +
+				                         " channels." );
+			}
+			return NdAudioChannel<T>( m_channel_data_vec[channel_index], n_samples( ) );
+		}
+
 		[[nodiscard]] constexpr NdAudioView<T> slice_dim( size_t dim, size_t index ) const
 		{
 			if( m_ndim < 2 )

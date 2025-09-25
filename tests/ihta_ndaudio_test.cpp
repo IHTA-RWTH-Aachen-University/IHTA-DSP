@@ -247,6 +247,38 @@ TEST_CASE( "IHTA_DSP::NdAudioView", "[Required][NdAudioView]" )
 			++channel_index;
 		}
 	}
+
+	SECTION( "Linear channel access" )
+	{
+		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+
+		for( size_t ch = 0; ch < audio_view.n_channels( ); ++ch )
+		{
+			auto channel = audio_view[ch];
+			REQUIRE( channel.n_samples( ) == 16 );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( ch * 10 + i );
+			}
+		}
+
+		for( size_t ch = 0; ch < audio_view.n_channels( ); ++ch )
+		{
+			auto channel = audio_view[ch];
+			REQUIRE( channel.n_samples( ) == 16 );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( ch * 10 + i ) );
+				CHECK( data[ch * 16 + i] == static_cast<float>( ch * 10 + i ) );
+			}
+		}
+
+		REQUIRE_THROWS_AS( audio_view[6], std::out_of_range );
+		REQUIRE_THROWS_AS( audio_view[100], std::out_of_range );
+		REQUIRE_NOTHROW( audio_view[5] );
+		REQUIRE_NOTHROW( audio_view[0] );
+	}
 }
 
 TEST_CASE( "IHTA_DSP::NdAudioChannel", "[Required][NdAudioChannel]" )
