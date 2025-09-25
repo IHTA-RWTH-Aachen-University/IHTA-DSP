@@ -5,11 +5,11 @@
 
 using namespace IHTA::DSP;
 
-TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
+TEST_CASE( "IHTA_DSP::NdAudio", "[Required][NdAudio]" )
 {
 	SECTION( "Constructor single Channel" )
 	{
-		IHTANDAudio<float> audio( 16 );
+		NdAudio<float> audio( 16 );
 
 		REQUIRE( audio.n_channels( ) == 1 );
 		REQUIRE( audio.n_samples( ) == 16 );
@@ -25,7 +25,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 	}
 	SECTION( "Constructor multi-channel" )
 	{
-		IHTANDAudio<float> audio( 16, { 2, 3 } );
+		NdAudio<float> audio( 16, { 2, 3 } );
 
 		REQUIRE( audio.n_channels( ) == 6 );
 		REQUIRE( audio.n_samples( ) == 16 );
@@ -41,7 +41,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 	}
 	SECTION( "View from Audio" )
 	{
-		IHTANDAudio<float> audio( 16, { 2, 3 } );
+		NdAudio<float> audio( 16, { 2, 3 } );
 		const auto view = audio.view( );
 		REQUIRE( view.n_channels( ) == audio.n_channels( ) );
 		REQUIRE( view.n_samples( ) == audio.n_samples( ) );
@@ -53,7 +53,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 	{
 		const size_t n_samples    = 4;
 		const size_t channel_jump = 10;
-		IHTANDAudio<float> audio( n_samples, { 2, 3 } );
+		NdAudio<float> audio( n_samples, { 2, 3 } );
 
 		size_t channel_index = 0;
 		for( auto& channel: audio )
@@ -80,7 +80,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 	}
 	SECTION( "C-array conversion" )
 	{
-		IHTANDAudio<float> audio( 4, { 2, 3 } );
+		NdAudio<float> audio( 4, { 2, 3 } );
 		size_t count = 0;
 		for( auto& channel: audio )
 		{
@@ -108,12 +108,12 @@ TEST_CASE( "IHTA_DSP::IHTANDAudio", "[Required][IHTANDAudio]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
+TEST_CASE( "IHTA_DSP::NdAudioView", "[Required][NdAudioView]" )
 {
 	SECTION( "Constructor with shape" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
 
 		REQUIRE( audio_view.n_channels( ) == 6 );
 		REQUIRE( audio_view.n_samples( ) == 16 );
@@ -129,7 +129,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 	SECTION( "Constructor with shape and strides" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 16 }, { 48, 1 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 16 }, { 48, 1 } );
 
 		REQUIRE( audio_view.n_channels( ) == 2 );
 		REQUIRE( audio_view.n_samples( ) == 16 );
@@ -147,7 +147,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 		const size_t n_samples    = 4;
 		const size_t channel_jump = 10;
 		std::vector<float> data( n_samples * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
+		NdAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
 
 		size_t channel_index = 0;
 		for( auto& channel: audio_view )
@@ -176,7 +176,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView", "[Required][IHTANDAudioView]" )
 
 	SECTION( "C-array conversion" )
 	{
-		IHTANDAudio<float> audio( 4, { 2, 3 } );
+		NdAudio<float> audio( 4, { 2, 3 } );
 		size_t count = 0;
 		for( auto& channel: audio )
 		{
@@ -262,25 +262,25 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudioView/slice_dim", "[Required][IHTANDAudioView]" )
+TEST_CASE( "IHTA_DSP::NdAudioView/slice_dim", "[Required][NdAudioView]" )
 {
 	SECTION( "Exceptions" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
 
 		REQUIRE_THROWS_AS( audio_view.slice_dim( 2, 0 ), std::out_of_range );
 		REQUIRE_THROWS_AS( audio_view.slice_dim( 3, 0 ), std::out_of_range );
 		REQUIRE_THROWS_AS( audio_view.slice_dim( 0, 2 ), std::out_of_range );
 
-		IHTANDAudioView<float> audio_view_1d( data.get( ), { 16 } );
+		NdAudioView<float> audio_view_1d( data.get( ), { 16 } );
 		REQUIRE_THROWS_AS( audio_view_1d.slice_dim( 0, 0 ), std::runtime_error );
 	}
 
 	SECTION( "Slicing Correct" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
 
 		auto slice0 = audio_view.slice_dim( 0, 1 );
 		REQUIRE( slice0.n_channels( ) == 3 );
@@ -302,7 +302,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/slice_dim", "[Required][IHTANDAudioView]" 
 		{
 			data[i] = static_cast<float>( i );
 		}
-		IHTANDAudioView<float> audio_view( data.data( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.data( ), { 2, 3, 16 } );
 
 		auto slice0 = audio_view.slice_dim( 0, 1 );
 		REQUIRE( slice0[{ 0 }].data( ) == data.data( ) + 48 );
@@ -323,12 +323,12 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/slice_dim", "[Required][IHTANDAudioView]" 
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioView]" )
+TEST_CASE( "IHTA_DSP::NdAudioView/channel_slice", "[Required][NdAudioView]" )
 {
 	SECTION( "Exceptions" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
 
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0, 3 } ), std::out_of_range );
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 2, 0 } ), std::out_of_range );
@@ -336,7 +336,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0 } ), std::invalid_argument );
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { } ), std::invalid_argument );
 
-		IHTANDAudioView<float> audio_view_1d( data.get( ), { 16 } );
+		NdAudioView<float> audio_view_1d( data.get( ), { 16 } );
 		REQUIRE_NOTHROW( audio_view_1d.channel_slice( { } ) );
 		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 0 } ), std::invalid_argument );
 		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 1 } ), std::invalid_argument );
@@ -345,7 +345,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 	SECTION( "Slicing Correct" )
 	{
 		auto data = std::make_unique<float[]>( 16 * 2 * 3 );
-		IHTANDAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
+		NdAudioView<float> audio_view( data.get( ), { 2, 3, 16 } );
 
 		auto slice0 = audio_view.channel_slice( { 1, 2 } );
 		REQUIRE( slice0.n_samples( ) == 16 );
@@ -361,7 +361,7 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 		{
 			data[i] = static_cast<float>( i );
 		}
-		IHTANDAudioView<float> audio_view( data.data( ), { 2, 16 } );
+		NdAudioView<float> audio_view( data.data( ), { 2, 16 } );
 
 		auto slice0 = audio_view[{ 0 }];
 		REQUIRE( slice0.data( ) == data.data( ) ); // (0 * stride[0]) = (0 * 16) = 0
@@ -380,13 +380,13 @@ TEST_CASE( "IHTA_DSP::IHTANDAudioView/channel_slice", "[Required][IHTANDAudioVie
 	}
 }
 
-TEST_CASE( "IHTA_DSP::IHTANDAudioView/make_noncont_ndaudio_view", "[Required][IHTANDAudioView]" )
+TEST_CASE( "IHTA_DSP::NdAudioView/make_noncont_ndaudio_view", "[Required][NdAudioView]" )
 {
 	const size_t n_samples    = 4;
 	const size_t channel_jump = 10;
 	const size_t n_channels   = 3;
 
-	const auto audio_view_check = [&]( const IHTANDAudioView<float>& audio_view )
+	const auto audio_view_check = [&]( const NdAudioView<float>& audio_view )
 	{
 		REQUIRE( audio_view.n_channels( ) == n_channels );
 		REQUIRE( audio_view.n_samples( ) == n_samples );

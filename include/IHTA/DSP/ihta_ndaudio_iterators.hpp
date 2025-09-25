@@ -1,6 +1,6 @@
 /**
  * \file ihta_ndaudio_iterators.hpp
- * \brief Iterator classes for IHTANDAudio and IHTANDAudioView
+ * \brief Iterator classes for NdAudio and NdAudioView
  * \author Pascal Palenda ppa@akustik.rwth-aachen.de
  * \copyright
  * Copyright 2025 Institute for Hearing Technology and Acoustics (IHTA) RWTH Aachen University
