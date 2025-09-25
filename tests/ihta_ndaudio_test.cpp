@@ -457,7 +457,7 @@ TEST_CASE( "IHTA_DSP::NdAudioView/channel_slice", "[Required][NdAudioView]" )
 	}
 }
 
-TEST_CASE( "IHTA_DSP::NdAudioView/make_noncont_ndaudio_view", "[Required][NdAudioView]" )
+TEST_CASE( "IHTA_DSP::NdAudioView/make_ndaudio_view", "[Required][NdAudioView]" )
 {
 	const size_t n_samples    = 4;
 	const size_t channel_jump = 10;
@@ -493,7 +493,7 @@ TEST_CASE( "IHTA_DSP::NdAudioView/make_noncont_ndaudio_view", "[Required][NdAudi
 				channel_data[ch][i] = static_cast<float>( ch * channel_jump + i );
 			}
 		}
-		const auto audio_view = make_noncont_ndaudio_view( channel_data );
+		const auto audio_view = make_ndaudio_view( channel_data );
 		audio_view_check( audio_view );
 	}
 
@@ -507,7 +507,7 @@ TEST_CASE( "IHTA_DSP::NdAudioView/make_noncont_ndaudio_view", "[Required][NdAudi
 				channel_data[ch][i] = static_cast<float>( ch * channel_jump + i );
 			}
 		}
-		const auto audio_view = make_noncont_ndaudio_view( channel_data );
+		const auto audio_view = make_ndaudio_view( channel_data );
 		audio_view_check( audio_view );
 	}
 }

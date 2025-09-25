@@ -90,8 +90,8 @@ namespace IHTA::DSP
 
 		void process( const std::vector<std::vector<T>>& input, std::vector<std::vector<T>>& output )
 		{
-			const auto input_view = make_noncont_ndaudio_view( input );
-			auto output_view      = make_noncont_ndaudio_view( output );
+			const auto input_view = make_ndaudio_view( input );
+			auto output_view      = make_ndaudio_view( output );
 			process( input_view, output_view );
 		}
 
@@ -99,8 +99,8 @@ namespace IHTA::DSP
 
 		void process( const std::vector<std::valarray<T>>& input, std::vector<std::valarray<T>>& output )
 		{
-			const auto input_view = make_noncont_ndaudio_view( input );
-			auto output_view      = make_noncont_ndaudio_view( output );
+			const auto input_view = make_ndaudio_view( input );
+			auto output_view      = make_ndaudio_view( output );
 			process( input_view, output_view );
 		}
 

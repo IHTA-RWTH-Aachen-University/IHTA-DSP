@@ -292,7 +292,7 @@ namespace IHTA::DSP
 	};
 
 	template<typename T>
-	NdAudioView<T> make_noncont_ndaudio_view( std::vector<std::vector<T>>& channel_data )
+	NdAudioView<T> make_ndaudio_view( std::vector<std::vector<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& vec ) { return vec.data( ); } );
@@ -300,7 +300,7 @@ namespace IHTA::DSP
 	}
 
 	template<typename T>
-	NdAudioView<T> make_noncont_ndaudio_view( std::vector<std::valarray<T>>& channel_data )
+	NdAudioView<T> make_ndaudio_view( std::vector<std::valarray<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& channel ) { return &channel[0]; } );
@@ -308,7 +308,7 @@ namespace IHTA::DSP
 	}
 
 	template<typename T>
-	const NdAudioView<T> make_noncont_ndaudio_view( const std::vector<std::vector<T>>& channel_data )
+	const NdAudioView<T> make_ndaudio_view( const std::vector<std::vector<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& vec ) { return const_cast<T*>( vec.data( ) ); } );
@@ -316,7 +316,7 @@ namespace IHTA::DSP
 	}
 
 	template<typename T>
-	const NdAudioView<T> make_noncont_ndaudio_view( const std::vector<std::valarray<T>>& channel_data )
+	const NdAudioView<T> make_ndaudio_view( const std::vector<std::valarray<T>>& channel_data )
 	{
 		std::vector<T*> channel_ptrs( channel_data.size( ) );
 		std::transform( channel_data.begin( ), channel_data.end( ), channel_ptrs.begin( ), []( auto& channel ) { return const_cast<T*>( &channel[0] ); } );
