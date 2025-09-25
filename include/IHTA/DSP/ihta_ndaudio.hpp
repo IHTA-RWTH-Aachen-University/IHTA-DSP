@@ -98,6 +98,13 @@ namespace IHTA::DSP
 			}
 		}
 
+		constexpr NdAudioView( T** data, const std::vector<std::size_t>& shape )
+		    : NdAudioView( std::vector<T*>(
+		                       data, data + ( shape.size( ) < 2 ? 1 : std::accumulate( shape.begin( ), shape.end( ) - 1, size_t( 1 ), std::multiplies<size_t>( ) ) ) ),
+		                   shape )
+		{
+		}
+
 		[[nodiscard]] constexpr size_t data_size( ) const noexcept
 		{
 			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );

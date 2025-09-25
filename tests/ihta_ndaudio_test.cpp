@@ -202,6 +202,51 @@ TEST_CASE( "IHTA_DSP::NdAudioView", "[Required][NdAudioView]" )
 			}
 		}
 	}
+
+	SECTION( "2D C-array constructor" )
+	{
+		const size_t n_samples    = 4;
+		const size_t num_channels = 6;
+		std::vector<std::unique_ptr<float[]>> owned_data( num_channels );
+		std::vector<float*> data( num_channels );
+		for( size_t i = 0; i < data.size( ); ++i )
+		{
+			owned_data[i] = std::make_unique<float[]>( n_samples );
+			data[i]       = owned_data[i].get( );
+		}
+		NdAudioView<float> audio_view( data.data( ), { 2, 3, n_samples } );
+		REQUIRE( audio_view.n_channels( ) == num_channels );
+		REQUIRE( audio_view.n_samples( ) == n_samples );
+		REQUIRE( audio_view.data_size( ) == n_samples * num_channels );
+		const auto shape = audio_view.shape( );
+		REQUIRE( shape.size( ) == 3 );
+		REQUIRE_THAT( shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 3, n_samples } ) );
+		const auto channel_shape = audio_view.channel_shape( );
+		REQUIRE( channel_shape.size( ) == 2 );
+		REQUIRE_THAT( channel_shape, Catch::Matchers::Equals( std::vector<size_t> { 2, 3 } ) );
+
+		size_t channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( channel_index * 10 + i );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio_view.n_channels( ) );
+		channel_index = 0;
+		for( auto& channel: audio_view )
+		{
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				CHECK( channel[i] == static_cast<float>( channel_index * 10 + i ) );
+				CHECK( data[channel_index][i] == static_cast<float>( channel_index * 10 + i ) );
+			}
+			++channel_index;
+		}
+	}
 }
 
 TEST_CASE( "IHTA_DSP::IHTANDAudioChannel", "[Required][IHTANDAudioChannel]" )
