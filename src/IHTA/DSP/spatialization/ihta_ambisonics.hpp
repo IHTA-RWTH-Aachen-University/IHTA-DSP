@@ -119,18 +119,17 @@ namespace IHTA::DSP
 			const auto& orientations           = get_orientations( );
 			const auto num_channels_to_process = std::min( std::min( t_input.n_channels( ), t_output.channel_shape( ).front( ) ), orientations.size( ) );
 
-			// TODO: check if this is memory layout efficient
 			for( size_t ch = 0; ch < num_channels_to_process; ++ch )
 			{
 				const auto& input_channel = t_input[ch];
-				auto output_slice = t_output.slice_dim( 0, ch );
-				for( size_t n = 0; n < t_input.n_samples( ); ++n )
+				auto output_slice         = t_output.slice_dim( 0, ch );
+				for( int sh = 0; sh < nSH; ++sh )
 				{
-					const auto& input_sample = input_channel[n];
-					for( int sh = 0; sh < nSH; ++sh )
+					const auto& Y_value = Y_matrix[num_channels_to_process * sh + ch];
+					for( size_t n = 0; n < t_input.n_samples( ); ++n )
 					{
-						const auto& Y_value = Y_matrix[num_channels_to_process * sh + ch];
-						output_slice[sh][n] = Y_value * input_sample;
+						const auto& input_sample = input_channel[n];
+						output_slice[sh][n]      = Y_value * input_sample;
 					}
 				}
 			}
