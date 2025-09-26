@@ -34,9 +34,9 @@ namespace IHTA::DSP
 	public:
 		virtual ~ProcessorInterface( ) = default;
 
-		virtual const std::vector<size_t> input_channel_shape( ) const = 0;
+		virtual const std::vector<int> input_channel_shape( ) const = 0;
 
-		virtual const std::vector<size_t> output_channel_shape( ) const = 0;
+		virtual const std::vector<int> output_channel_shape( ) const = 0;
 
 		void process( const NdAudioView<T>& t_input, NdAudioView<T>& t_output ) { process_impl( t_input, t_output ); }
 
