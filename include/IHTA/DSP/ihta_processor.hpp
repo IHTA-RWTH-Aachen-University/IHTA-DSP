@@ -25,6 +25,9 @@
 #include "IHTA/DSP/ihta_ndaudio.hpp"
 
 #include <IHTA_DSP_export.h>
+#include <optional>
+#include <span>
+#include <string>
 
 namespace IHTA::DSP
 {
@@ -38,13 +41,21 @@ namespace IHTA::DSP
 
 		virtual const std::vector<int> output_channel_shape( ) const = 0;
 
+		virtual void prepare( float t_sample_rate, size_t t_samples_per_block ) = 0;
+
+		virtual std::optional<std::string> validate_audio_context( const std::vector<size_t>& /* t_input_data_shape */,
+		                                                           const std::vector<size_t>& /* t_output_data_shape */ ) const noexcept
+		{
+			return std::nullopt;
+		}
+
 		void process( const NdAudioView<T>& t_input, NdAudioView<T>& t_output ) { process_impl( t_input, t_output ); }
 
 		void process( const NdAudioView<T>& t_input, NdAudioView<T>&& t_output ) { process_impl( t_input, t_output ); }
 
 		void process( NdAudioView<T>& t_data )
 		{
-			if( t_data.channel_shape( ) != output_channel_shape( ) )
+			if( !ProcessorInterface::channel_shapes_compatible( t_data.channel_shape( ), output_channel_shape( ) ) )
 			{
 				throw std::invalid_argument( "Output data shape is incompatible with processor output shape." );
 			}
@@ -106,8 +117,24 @@ namespace IHTA::DSP
 
 		void process( std::vector<std::valarray<T>>& data ) { process( data, data ); }
 
-	private:
+	protected:
 		virtual void process_impl( const NdAudioView<T>& t_input, NdAudioView<T>& t_output ) = 0;
+
+		static bool channel_shapes_compatible( std::vector<size_t> t_shape, const std::vector<int>& t_channel_shape )
+		{
+			if( t_shape.size( ) < t_channel_shape.size( ) )
+			{
+				return false;
+			}
+			for( size_t i = 0; i < t_channel_shape.size( ); ++i )
+			{
+				if( t_channel_shape[i] != -1 && t_shape[i] != static_cast<size_t>( t_channel_shape[i] ) )
+				{
+					return false;
+				}
+			}
+			return true;
+		}
 	};
 } // namespace IHTA::DSP
 

@@ -25,6 +25,8 @@ struct DummyProcessor : public ProcessorInterface<float>
 		}
 	}
 
+	void prepare( float /* t_sample_rate */, size_t /* t_samples_per_block */ ) override {}
+
 	const std::vector<int> input_channel_shape( ) const override { return m_input_shape; }
 
 	const std::vector<int> output_channel_shape( ) const override { return m_output_shape; }
