@@ -142,7 +142,6 @@ namespace IHTA::DSP
 		}
 
 	private:
-		void* m_ambisonics_encoder;
 		std::vector<int> m_input_channel_shape;
 		std::vector<int> m_output_channel_shape;
 		size_t m_order;
