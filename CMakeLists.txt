@@ -36,7 +36,7 @@ ihta_add_library (
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
-	TEST_SOURCES tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp
+	TEST_SOURCES tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_ambisonics_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
