@@ -74,7 +74,25 @@ generate_data_structures (
 	TRUE
 )
 
-target_link_system_libraries (${LIB_TARGET} PUBLIC poly-scribe::poly-scribe)
+target_link_system_libraries (
+	${LIB_TARGET}
+	PUBLIC
+	poly-scribe::poly-scribe
+	PRIVATE
+	saf_example_ambi_enc
+	saf
+	$<BUILD_INTERFACE:OpenBLAS>
+)
+
+# copy the dll of OpenBLAS to the binary dir
+add_custom_command (
+	TARGET ${LIB_TARGET}
+	POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			$<TARGET_FILE:OpenBLAS>
+			$<TARGET_FILE_DIR:${LIB_TARGET}>
+	COMMENT "Copying OpenBLAS dll to binary dir"
+)
 
 packageProject (
 	NAME ${PROJECT_NAME}
