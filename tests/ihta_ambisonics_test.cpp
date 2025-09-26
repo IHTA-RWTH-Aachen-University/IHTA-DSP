@@ -104,4 +104,49 @@ TEST_CASE( "IHTA::DSP::AmbisonicsSpatialization", "[Required][AmbisonicsSpatiali
 		REQUIRE_THAT( channel_slice[2][0], Catch::Matchers::WithinAbs( -1.7321f, 0.0001f ) );
 		REQUIRE_THAT( channel_slice[3][0], Catch::Matchers::WithinAbs( 0.f, 0.0001f ) );
 	}
+
+	SECTION( "Order 5" )
+	{
+		AmbisonicsConfig config;
+		config.order = 5; // Fifth order
+		const auto L = ( config.order + 1 ) * ( config.order + 1 );
+		auto ambi    = create_spatialization_processor( config );
+
+		REQUIRE( ambi != nullptr );
+
+		std::vector<IHTASpatialization::Orientation> orientations = { { 31.41f, -27.31f } };
+		ambi->set_orientations( orientations );
+		REQUIRE( ambi->get_orientations( ).size( ) == orientations.size( ) );
+
+		const size_t n_samples = 4;
+		NdAudio<float> input( n_samples, { static_cast<size_t>( orientations.size( ) ) } );
+		// Fill input with impulse signals for each channel
+		for( size_t ch = 0; ch < orientations.size( ); ++ch )
+		{
+			input[{ ch }][0] = 1.0f; // Impulse at the start
+		}
+		NdAudio<float> output( n_samples, { static_cast<size_t>( orientations.size( ) ), L } );
+
+		// Validate audio context
+		auto validation_error = ambi->validate_audio_context( input.shape( ), output.shape( ) );
+		REQUIRE( !validation_error.has_value( ) );
+
+		// Prepare processor
+		ambi->prepare( 48000.0f, n_samples );
+
+		// Process
+		ambi->process( input.view( ), output.view( ) );
+
+		std::array<float, 36> expected_values = { 1,       0.8021,  -0.7947, 1.313,   1.36,  -0.8228, -0.412,  -1.348, 0.6984,  1.463,    -1.651, 0.03939,
+			                                      1.182,   0.06451, -0.8477, -0.1082, 1.124, -2.014,  0.5577,  0.7692, -0.6616, 1.26,     0.2864, 0.149,
+			                                      -0.8058, 0.5025,  -1.71,   1.085,   1.009, -0.7558, -0.5814, -1.238, 0.518,   -0.08027, 1.226,  -1.187 };
+
+		for( size_t i = 0; i < expected_values.size( ); ++i )
+		{
+			const auto expected_val = expected_values[i];
+			const auto result_val   = output[{ 0, i }][0];
+			INFO( "Channel " << i + 1 << ": expected " << expected_val << ", got " << result_val );
+			CHECK_THAT( result_val, Catch::Matchers::WithinAbs( expected_val, 0.001f ) );
+		}
+	}
 }
