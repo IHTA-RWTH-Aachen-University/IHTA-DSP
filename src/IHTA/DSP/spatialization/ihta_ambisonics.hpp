@@ -36,7 +36,13 @@ namespace IHTA::DSP
 	class AmbisonicsSpatialization : public IHTASpatialization
 	{
 	public:
-		explicit AmbisonicsSpatialization( size_t t_order ) : m_order( t_order )
+		enum class NormConvention
+		{
+			N3D,
+			SN3D
+		};
+
+		explicit AmbisonicsSpatialization( size_t t_order, NormConvention t_norm_convention ) : m_order( t_order ), m_norm_convention( t_norm_convention )
 		{
 			m_input_channel_shape = { -1 }; // variable number of input channels
 
@@ -62,6 +68,22 @@ namespace IHTA::DSP
 			}
 
 			getRSH_recur( static_cast<int>( m_order ), m_flat_orientations.data( ), static_cast<int>( t_orientations.size( ) ), m_Y_matrix.data( ) );
+
+			if( m_norm_convention == NormConvention::SN3D )
+			{
+				const auto N = ( m_order + 1 ) * ( m_order + 1 );
+				for( size_t n = 0; n < N; ++n )
+				{
+					const auto order = static_cast<size_t>( std::sqrt( n ) );
+
+					float factor = 1.0f / std::sqrt( 2.0f * order + 1.0f ); // N3D -> SN3D
+
+					for( int p = 0; p < t_orientations.size( ); ++p )
+					{
+						m_Y_matrix[n * t_orientations.size( ) + p] *= factor;
+					}
+				}
+			}
 		}
 
 		std::optional<std::string> validate_audio_context( const std::vector<size_t>& t_input_data_shape,
@@ -127,6 +149,7 @@ namespace IHTA::DSP
 		size_t m_order;
 		float m_sample_rate = 0.0f;
 		size_t m_block_size = 0;
+		NormConvention m_norm_convention;
 
 		///
 		/// \brief Precomputed spherical harmonics matrix

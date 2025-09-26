@@ -10,7 +10,19 @@ std::unique_ptr<IHTA::DSP::IHTASpatialization> IHTA::DSP::create_spatialization_
 	{
 		const auto& ambi_config = rfl::get<AmbisonicsConfig>( config );
 
-		return std::make_unique<AmbisonicsSpatialization>( ambi_config.order );
+		AmbisonicsSpatialization::NormConvention norm_convention;
+
+		switch( ambi_config.norm_convention.value_or( AmbisonicsNormConvention::SN3D ) )
+		{
+			case AmbisonicsNormConvention::N3D:
+				norm_convention = AmbisonicsSpatialization::NormConvention::N3D;
+				break;
+			case AmbisonicsNormConvention::SN3D:
+				norm_convention = AmbisonicsSpatialization::NormConvention::SN3D;
+				break;
+		}
+
+		return std::make_unique<AmbisonicsSpatialization>( ambi_config.order, norm_convention );
 	}
 	return nullptr;
 }
