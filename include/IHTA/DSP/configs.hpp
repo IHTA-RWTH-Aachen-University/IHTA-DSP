@@ -28,7 +28,7 @@ namespace IHTA::DSP {
 
     struct AmbisonicsConfig {
         // Inherited from SpatializationConfigBase
-        std::optional<unsigned long> order;
+        unsigned long order;
     };
 
 }  // namespace IHTA::DSP

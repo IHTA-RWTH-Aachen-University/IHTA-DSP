@@ -4,5 +4,5 @@ dictionary SpatializationConfigBase
 
 dictionary AmbisonicsConfig : SpatializationConfigBase
 {
-    unsigned long order;
+    required unsigned long order;
 };
