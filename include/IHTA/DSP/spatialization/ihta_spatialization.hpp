@@ -49,7 +49,7 @@ namespace IHTA::DSP
 		std::vector<Orientation> m_orientations;
 	};
 
-	std::unique_ptr<IHTASpatialization> create_spatialization_processor( const SpatializationConfigBase_t& t_config );
+	std::unique_ptr<IHTASpatialization> IHTA_DSP_EXPORT create_spatialization_processor( const SpatializationConfigBase_t& t_config );
 
 } // namespace IHTA::DSP
 
