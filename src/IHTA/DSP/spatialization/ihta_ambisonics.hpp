@@ -130,7 +130,7 @@ namespace IHTA::DSP
 					for( size_t n = 0; n < t_input.n_samples( ); ++n )
 					{
 						const auto& input_sample = input_channel[n];
-						output_slice[sh][n]      = Y_value * input_sample;
+						output_slice[sh][n]      = static_cast<T>( Y_value ) * input_sample;
 					}
 				}
 			}

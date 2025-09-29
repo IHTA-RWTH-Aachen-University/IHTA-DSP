@@ -3,6 +3,8 @@
 #include "ihta_ambisonics.hpp"
 #include "ihta_passthrough.hpp"
 
+#include <complex>
+
 template<typename T>
 std::unique_ptr<IHTA::DSP::IHTASpatialization<T>> IHTA::DSP::create_spatialization_processor( const SpatializationConfigBase_t& t_config )
 {
@@ -37,4 +39,8 @@ std::unique_ptr<IHTA::DSP::IHTASpatialization<T>> IHTA::DSP::create_spatializati
 template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<float>> IHTA::DSP::create_spatialization_processor<float>(
     const SpatializationConfigBase_t& t_config );
 template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<double>> IHTA::DSP::create_spatialization_processor<double>(
+    const SpatializationConfigBase_t& t_config );
+template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<std::complex<float>>> IHTA::DSP::create_spatialization_processor<std::complex<float>>(
+    const SpatializationConfigBase_t& t_config );
+template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<std::complex<double>>> IHTA::DSP::create_spatialization_processor<std::complex<double>>(
     const SpatializationConfigBase_t& t_config );
