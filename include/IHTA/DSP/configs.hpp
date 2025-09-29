@@ -18,6 +18,7 @@ namespace IHTA::DSP {
     // Forward declarations
     struct SpatializationConfigBase;
     struct AmbisonicsConfig;
+    struct PassthroughConfig;
 
     enum class AmbisonicsNormConvention {
         N3D,
@@ -25,7 +26,7 @@ namespace IHTA::DSP {
     };
 
 
-    using SpatializationConfigBase_t = rfl::TaggedUnion<"type", SpatializationConfigBase, AmbisonicsConfig>;
+    using SpatializationConfigBase_t = rfl::TaggedUnion<"type", SpatializationConfigBase, AmbisonicsConfig, PassthroughConfig>;
 
     struct SpatializationConfigBase {
     };
@@ -34,6 +35,10 @@ namespace IHTA::DSP {
         // Inherited from SpatializationConfigBase
         unsigned long order;
         std::optional<AmbisonicsNormConvention> norm_convention;
+    };
+
+    struct PassthroughConfig {
+        // Inherited from SpatializationConfigBase
     };
 
 }  // namespace IHTA::DSP

@@ -13,3 +13,7 @@ dictionary AmbisonicsConfig : SpatializationConfigBase
     required unsigned long order;
     AmbisonicsNormConvention norm_convention;
 };
+
+dictionary PassthroughConfig : SpatializationConfigBase
+{
+};
