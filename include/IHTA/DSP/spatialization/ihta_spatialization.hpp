@@ -28,16 +28,16 @@
 
 namespace IHTA::DSP
 {
+	struct Orientation
+	{
+		float azimuth;   ///< in degrees
+		float elevation; ///< in degrees
+	};
 
-	class IHTASpatialization : public ProcessorInterface<float>
+	template<typename T>
+	class IHTASpatialization : public ProcessorInterface<T>
 	{
 	public:
-		struct Orientation
-		{
-			float azimuth;   ///< in degrees
-			float elevation; ///< in degrees
-		};
-
 		~IHTASpatialization( ) = default;
 
 		virtual void set_orientations( const std::vector<Orientation>& t_orientations ) { m_orientations = t_orientations; }
@@ -49,7 +49,8 @@ namespace IHTA::DSP
 		std::vector<Orientation> m_orientations;
 	};
 
-	std::unique_ptr<IHTASpatialization> IHTA_DSP_EXPORT create_spatialization_processor( const SpatializationConfigBase_t& t_config );
+	template<typename T>
+	std::unique_ptr<IHTASpatialization<T>> IHTA_DSP_EXPORT create_spatialization_processor( const SpatializationConfigBase_t& t_config );
 
 } // namespace IHTA::DSP
 

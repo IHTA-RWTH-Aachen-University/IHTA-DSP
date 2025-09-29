@@ -14,7 +14,7 @@ TEST_CASE( "IHTA::DSP::AmbisonicsSpatialization", "[Required][AmbisonicsSpatiali
 		config.order           = GENERATE( 1, 2, 3, 5 ); // Example order
 		config.norm_convention = AmbisonicsNormConvention::N3D;
 		const auto L           = ( config.order + 1 ) * ( config.order + 1 );
-		auto ambi              = create_spatialization_processor( config );
+		auto ambi              = create_spatialization_processor<float>( config );
 
 
 		REQUIRE( ambi != nullptr );
@@ -29,11 +29,11 @@ TEST_CASE( "IHTA::DSP::AmbisonicsSpatialization", "[Required][AmbisonicsSpatiali
 		config.order           = 1; // First order
 		config.norm_convention = AmbisonicsNormConvention::N3D;
 		const auto L           = ( config.order + 1 ) * ( config.order + 1 );
-		auto ambi              = create_spatialization_processor( config );
+		auto ambi              = create_spatialization_processor<float>( config );
 
 		REQUIRE( ambi != nullptr );
 
-		std::vector<IHTASpatialization::Orientation> orientations = {
+		std::vector<Orientation> orientations = {
 			{ 0.0f, 0.0f },   // Front
 			{ 90.0f, 0.0f },  // Right
 			{ 180.0f, 0.0f }, // Back
@@ -113,11 +113,11 @@ TEST_CASE( "IHTA::DSP::AmbisonicsSpatialization", "[Required][AmbisonicsSpatiali
 		config.order           = 5; // Fifth order
 		config.norm_convention = AmbisonicsNormConvention::N3D;
 		const auto L           = ( config.order + 1 ) * ( config.order + 1 );
-		auto ambi              = create_spatialization_processor( config );
+		auto ambi              = create_spatialization_processor<float>( config );
 
 		REQUIRE( ambi != nullptr );
 
-		std::vector<IHTASpatialization::Orientation> orientations = { { 31.41f, -27.31f } };
+		std::vector<Orientation> orientations = { { 31.41f, -27.31f } };
 		ambi->set_orientations( orientations );
 		REQUIRE( ambi->get_orientations( ).size( ) == orientations.size( ) );
 
@@ -159,11 +159,11 @@ TEST_CASE( "IHTA::DSP::AmbisonicsSpatialization", "[Required][AmbisonicsSpatiali
 		config.order           = 5; // Fifth order
 		config.norm_convention = AmbisonicsNormConvention::SN3D;
 		const auto L           = ( config.order + 1 ) * ( config.order + 1 );
-		auto ambi              = create_spatialization_processor( config );
+		auto ambi              = create_spatialization_processor<float>( config );
 
 		REQUIRE( ambi != nullptr );
 
-		std::vector<IHTASpatialization::Orientation> orientations = { { 31.41f, -27.31f } };
+		std::vector<Orientation> orientations = { { 31.41f, -27.31f } };
 		ambi->set_orientations( orientations );
 		REQUIRE( ambi->get_orientations( ).size( ) == orientations.size( ) );
 

@@ -27,7 +27,8 @@
 
 namespace IHTA::DSP
 {
-	class PassthroughSpatialization : public IHTASpatialization
+	template<typename T>
+	class PassthroughSpatialization : public IHTASpatialization<T>
 	{
 	public:
 		explicit PassthroughSpatialization( )
@@ -50,7 +51,7 @@ namespace IHTA::DSP
 			return std::nullopt;
 		}
 
-		void process_impl( const NdAudioView<float>& t_input, NdAudioView<float>& t_output ) override {
+		void process_impl( const NdAudioView<T>& t_input, NdAudioView<T>& t_output ) override {
 			for (size_t ch = 0; ch < t_input.n_channels(); ++ch) {
 				std::copy(t_input[ch].data(), t_input[ch].data() + t_input.n_samples(), t_output[ch].data());
 			}

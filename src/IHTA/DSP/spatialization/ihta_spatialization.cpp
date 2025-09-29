@@ -3,7 +3,8 @@
 #include "ihta_ambisonics.hpp"
 #include "ihta_passthrough.hpp"
 
-std::unique_ptr<IHTA::DSP::IHTASpatialization> IHTA::DSP::create_spatialization_processor( const SpatializationConfigBase_t& t_config )
+template<typename T>
+std::unique_ptr<IHTA::DSP::IHTASpatialization<T>> IHTA::DSP::create_spatialization_processor( const SpatializationConfigBase_t& t_config )
 {
 	const auto config = t_config.variant( );
 
@@ -11,23 +12,29 @@ std::unique_ptr<IHTA::DSP::IHTASpatialization> IHTA::DSP::create_spatialization_
 	{
 		const auto& ambi_config = rfl::get<AmbisonicsConfig>( config );
 
-		AmbisonicsSpatialization::NormConvention norm_convention;
+		typename AmbisonicsSpatialization<T>::NormConvention norm_convention;
 
 		switch( ambi_config.norm_convention.value_or( AmbisonicsNormConvention::SN3D ) )
 		{
 			case AmbisonicsNormConvention::N3D:
-				norm_convention = AmbisonicsSpatialization::NormConvention::N3D;
+				norm_convention = AmbisonicsSpatialization<T>::NormConvention::N3D;
 				break;
 			case AmbisonicsNormConvention::SN3D:
-				norm_convention = AmbisonicsSpatialization::NormConvention::SN3D;
+				norm_convention = AmbisonicsSpatialization<T>::NormConvention::SN3D;
 				break;
 		}
 
-		return std::make_unique<AmbisonicsSpatialization>( ambi_config.order, norm_convention );
+		return std::make_unique<AmbisonicsSpatialization<T>>( ambi_config.order, norm_convention );
 	}
-	if ( rfl::holds_alternative<PassthroughConfig>( config ) )
+	if( rfl::holds_alternative<PassthroughConfig>( config ) )
 	{
-		return std::make_unique<PassthroughSpatialization>( );
+		return std::make_unique<PassthroughSpatialization<T>>( );
 	}
 	return nullptr;
 }
+
+// Explicit template instantiation
+template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<float>> IHTA::DSP::create_spatialization_processor<float>(
+    const SpatializationConfigBase_t& t_config );
+template IHTA_DSP_EXPORT std::unique_ptr<IHTA::DSP::IHTASpatialization<double>> IHTA::DSP::create_spatialization_processor<double>(
+    const SpatializationConfigBase_t& t_config );

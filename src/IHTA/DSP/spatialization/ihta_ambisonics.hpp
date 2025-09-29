@@ -33,7 +33,8 @@
 
 namespace IHTA::DSP
 {
-	class AmbisonicsSpatialization : public IHTASpatialization
+	template<typename T>
+	class AmbisonicsSpatialization : public IHTASpatialization<T>
 	{
 	public:
 		enum class NormConvention
@@ -56,7 +57,7 @@ namespace IHTA::DSP
 
 		void set_orientations( const std::vector<Orientation>& t_orientations ) override
 		{
-			IHTASpatialization::set_orientations( t_orientations );
+			IHTASpatialization<T>::set_orientations( t_orientations );
 
 			m_Y_matrix.resize( ( m_order + 1 ) * ( m_order + 1 ) * t_orientations.size( ) );
 			m_flat_orientations.resize( t_orientations.size( ) * 2 );
@@ -112,11 +113,11 @@ namespace IHTA::DSP
 			return std::nullopt;
 		}
 
-		void process_impl( const NdAudioView<float>& t_input, NdAudioView<float>& t_output ) override
+		void process_impl( const NdAudioView<T>& t_input, NdAudioView<T>& t_output ) override
 		{
 			const int nSH                      = static_cast<int>( ( m_order + 1 ) * ( m_order + 1 ) );
 			const auto& Y_matrix               = m_Y_matrix;
-			const auto& orientations           = get_orientations( );
+			const auto& orientations           = this->get_orientations( );
 			const auto num_channels_to_process = std::min( std::min( t_input.n_channels( ), t_output.channel_shape( ).front( ) ), orientations.size( ) );
 
 			for( size_t ch = 0; ch < num_channels_to_process; ++ch )
