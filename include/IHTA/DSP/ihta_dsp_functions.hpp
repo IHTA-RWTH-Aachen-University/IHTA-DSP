@@ -26,16 +26,16 @@
 #include <IHTA/DSP/ihta_ndaudio.hpp>
 #include <IHTA/DSP/ihta_ndaudio_channel.hpp>
 #include <IHTA_DSP_export.h>
+#include <complex>
 #include <iterator>
 #include <numeric>
 #include <stdexcept>
 #include <valarray>
-#include <complex>
 
 namespace IHTA::DSP
 {
-	//! @brief Computes the minimum-phase complex frequency spectrum from a given magnitude spectrum.
-	//! @details Reconstructs the minimum-phase complex frequency spectrum using cepstral analysis and
+	//! \brief Computes the minimum-phase complex frequency spectrum from a given magnitude spectrum.
+	//! \details Reconstructs the minimum-phase complex frequency spectrum using cepstral analysis and
 	//!          a symmetric weighting window to enforce minimum-phase characteristics. The process involves:
 	//!          1. Adjusting the input magnitude spectrum to ensure strictly positive values for stability.
 	//!          2. Computing the logarithm of the adjusted magnitude spectrum.
@@ -43,9 +43,9 @@ namespace IHTA::DSP
 	//!          4. Applying a symmetric weighting window to retain minimum-phase components in the cepstrum.
 	//!          5. Transforming the modified cepstrum back to the frequency domain using the Fourier transform.
 	//!          6. Constructing the minimum-phase complex spectrum by exponentiating the result and rescaling.
-	//! @param mag_spectrum Input magnitude spectrum as a `std::valarray<float>`, assumed to contain non-negative values.
-	//! @return Minimum-phase complex frequency spectrum as a `std::valarray<std::complex<float>>`.
-	//! @note A small numerical offset is added to the input to avoid instability during logarithmic calculations.
+	//! \param mag_spectrum Input magnitude spectrum as a `std::valarray<float>`, assumed to contain non-negative values.
+	//! \return Minimum-phase complex frequency spectrum as a `std::valarray<std::complex<float>>`.
+	//! \note A small numerical offset is added to the input to avoid instability during logarithmic calculations.
 	//!       Symmetry in the cepstral domain ensures minimum-phase characteristics in the frequency domain.
 	IHTA_DSP_EXPORT std::valarray<std::complex<float>> compute_minimum_phase( const std::valarray<float>& mag_spectrum );
 
