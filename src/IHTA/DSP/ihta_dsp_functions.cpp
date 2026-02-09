@@ -4,7 +4,7 @@
 #include "IHTA/FFT/fft.hpp"
 
 
-std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( const std::valarray<float>& X )
+std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( std::span<const float> X )
 {
 	// X contains values from 0 Hz to Nyquist  Linear!!!
 	// We need the full FFT length N = 2*(InputSize - 1)

@@ -67,7 +67,7 @@ namespace IHTA::DSP
 	/// \param x_new The frequencies at which to evaluate the interpolated spectrum.
 	/// \param extrapolate_before_interpolation If true, the input spectrum will be extrapolated before interpolation to cover the range of x_new.
 	/// \return A valarray of complex values representing the interpolated spectrum at the frequencies specified in x_new.
-	IHTA_DSP_EXPORT std::valarray<std::complex<float>> interpolate_spectrum(
+	[[nodiscard]] IHTA_DSP_EXPORT std::valarray<std::complex<float>> interpolate_spectrum(
 	    std::span<const std::complex<float>> y_values, std::span<const float> x_values, std::span<const float> x_new,
 	    IHTA::DSP::utils::Interpolator1D<float>::Method method = IHTA::DSP::utils::Interpolator1D<float>::Method::PCHIP );
 
@@ -77,7 +77,7 @@ namespace IHTA::DSP
 	//! @param steps Number of points.
 	//! @return valarray of complex numbers, vector of evenly spaced real numbers between 'begin' and 'end'.
 	template<typename T>
-	std::valarray<T> linspace( T begin, T end, int steps ) noexcept
+	[[nodiscard]] std::valarray<T> linspace( T begin, T end, int steps ) noexcept
 	{
 		std::valarray<T> vec( steps );
 		const auto delta = ( end - begin ) / T( steps - 1 );
@@ -90,7 +90,7 @@ namespace IHTA::DSP
 	//! \param complex_array Input array of complex numbers.
 	//! \param unwrap If true, the function will perform phase unwrapping to remove discontinuities greater than PI.
 	//! \return A valarray of floats representing the phase angles of the input complex numbers, optionally unwrapped.
-	std::valarray<float> arg( std::span<const std::complex<float>> complex_array, bool unwrap = false ) noexcept
+	[[nodiscard]] std::valarray<float> arg( std::span<const std::complex<float>> complex_array, bool unwrap = false ) noexcept
 	{
 		std::valarray<float> angles( complex_array.size( ) );
 		for( size_t i = 0; i < complex_array.size( ); ++i )
