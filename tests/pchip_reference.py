@@ -7,7 +7,7 @@ current_dir = Path(__file__).parent
 
 x = np.array([0.0, 1.0, 2.0, 3.0, 6.0])
 y = np.array([0.0, 1.0, 1.0, 10.0, 0.0])
-xq = np.array([-1.0, 0.5, 1.5, 5.0, 6.5])
+xq = np.array([-1.0, 0.5, 1.5, 2.9, 5.0, 6.5])
 
 pchip = PchipInterpolator(x, y, extrapolate=True)
 linear = np.interp(xq, x, y)
