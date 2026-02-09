@@ -43,6 +43,7 @@ namespace IHTA::DSP::utils
 		{
 			PCHIP,
 			CardinalSpline,
+			CatmullRom,
 			Linear
 		};
 
@@ -71,7 +72,12 @@ namespace IHTA::DSP::utils
 
 			if( m_method == Method::CardinalSpline )
 			{
-				compute_cardinal_spline_slopes( );
+				compute_cardinal_spline_slopes( T( 0.5 ) );
+			}
+
+			if( m_method == Method::CatmullRom )
+			{
+				compute_cardinal_spline_slopes( T( 0.0 ) );
 			}
 		}
 
@@ -159,25 +165,24 @@ namespace IHTA::DSP::utils
 			return d;
 		}
 
-		void compute_cardinal_spline_slopes( ) noexcept
+		void compute_cardinal_spline_slopes( T tension ) noexcept
 		{
-			const T tension = T( 0.5 ); // Tension parameter (0 = Catmull-Rom, 1 = linear)
-			const size_t n  = m_x.size( );
+			const size_t n = m_x.size( );
 			m_d.resize( n );
 
 			for( size_t i = 0; i < n; ++i )
 			{
 				if( i == 0 )
 				{
-					m_d[i] = tension * ( m_y[1] - m_y[0] ) / ( m_x[1] - m_x[0] );
+					m_d[i] = ( T( 1 ) - tension ) * ( m_y[1] - m_y[0] ) / ( m_x[1] - m_x[0] );
 				}
 				else if( i == n - 1 )
 				{
-					m_d[i] = tension * ( m_y[n - 1] - m_y[n - 2] ) / ( m_x[n - 1] - m_x[n - 2] );
+					m_d[i] = ( T( 1 ) - tension ) * ( m_y[n - 1] - m_y[n - 2] ) / ( m_x[n - 1] - m_x[n - 2] );
 				}
 				else
 				{
-					m_d[i] = tension * ( m_y[i + 1] - m_y[i - 1] ) / ( m_x[i + 1] - m_x[i - 1] );
+					m_d[i] = ( T( 1 ) - tension ) * ( m_y[i + 1] - m_y[i - 1] ) / ( m_x[i + 1] - m_x[i - 1] );
 				}
 			}
 		}

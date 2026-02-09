@@ -19,6 +19,7 @@ struct InterpolationReference
 	MethodRef pchip;
 	MethodRef linear;
 	MethodRef cardinal;
+	MethodRef catmull_rom;
 };
 
 TEST_CASE( "IHTA::DSP::utils::Interpolator1D", "[IHTA][DSP][Required][Interpolator1D]" )
@@ -69,27 +70,35 @@ TEST_CASE( "IHTA::DSP::utils::Interpolator1D", "[IHTA][DSP][Required][Interpolat
 		const auto cardinal_interpolator =
 		    IHTA::DSP::utils::Interpolator1D<float>( scipy_reference.x, scipy_reference.y, IHTA::DSP::utils::Interpolator1D<float>::Method::CardinalSpline );
 
-		const auto pchip_results  = pchip_interpolator( scipy_reference.x_query );
-		const auto linear_results = linear_interpolator( scipy_reference.x_query );
-		const auto cardinal_results  = cardinal_interpolator( scipy_reference.x_query );
+		const auto catmull_rom_interpolator =
+		    IHTA::DSP::utils::Interpolator1D<float>( scipy_reference.x, scipy_reference.y, IHTA::DSP::utils::Interpolator1D<float>::Method::CatmullRom );
+
+		const auto pchip_results       = pchip_interpolator( scipy_reference.x_query );
+		const auto linear_results      = linear_interpolator( scipy_reference.x_query );
+		const auto cardinal_results    = cardinal_interpolator( scipy_reference.x_query );
+		const auto catmull_rom_results = catmull_rom_interpolator( scipy_reference.x_query );
 
 		for( size_t i = 0; i < scipy_reference.x_query.size( ); ++i )
 		{
-			const float xq              = scipy_reference.x_query[i];
-			const float expected_pchip  = scipy_reference.pchip.y[i];
-			const float expected_linear = scipy_reference.linear.y[i];
-			const float expected_cardinal  = scipy_reference.cardinal.y[i];
-			const float pchip_result    = pchip_results[i];
-			const float linear_result   = linear_results[i];
-			const float cardinal_result    = cardinal_results[i];
+			const float xq                   = scipy_reference.x_query[i];
+			const float expected_pchip       = scipy_reference.pchip.y[i];
+			const float expected_linear      = scipy_reference.linear.y[i];
+			const float expected_cardinal    = scipy_reference.cardinal.y[i];
+			const float expected_catmull_rom = scipy_reference.catmull_rom.y[i];
+			const float pchip_result         = pchip_results[i];
+			const float linear_result        = linear_results[i];
+			const float cardinal_result      = cardinal_results[i];
+			const float catmull_rom_result   = catmull_rom_results[i];
 
 			INFO( "Query point: " << xq );
 			INFO( "PCHIP - Expected: " << expected_pchip << ", Result: " << pchip_result );
 			INFO( "Linear - Expected: " << expected_linear << ", Result: " << linear_result );
 			INFO( "Cardinal - Expected: " << expected_cardinal << ", Result: " << cardinal_result );
+			INFO( "Catmull-Rom - Expected: " << expected_catmull_rom << ", Result: " << catmull_rom_result );
 			CHECK_THAT( pchip_result, Catch::Matchers::WithinRel( expected_pchip, 1e-5f ) );
 			CHECK_THAT( linear_result, Catch::Matchers::WithinRel( expected_linear, 1e-5f ) );
 			CHECK_THAT( cardinal_result, Catch::Matchers::WithinRel( expected_cardinal, 1e-5f ) );
+			CHECK_THAT( catmull_rom_result, Catch::Matchers::WithinRel( expected_catmull_rom, 1e-5f ) );
 		}
 	}
 }
