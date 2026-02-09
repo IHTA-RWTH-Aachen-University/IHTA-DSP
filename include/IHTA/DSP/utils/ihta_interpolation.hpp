@@ -42,6 +42,7 @@ namespace IHTA::DSP::utils
 		enum class Method
 		{
 			PCHIP,
+			CardinalSpline,
 			Linear
 		};
 
@@ -66,6 +67,11 @@ namespace IHTA::DSP::utils
 			if( m_method == Method::PCHIP )
 			{
 				compute_pchip_slopes( );
+			}
+
+			if( m_method == Method::CardinalSpline )
+			{
+				compute_cardinal_spline_slopes( );
 			}
 		}
 
@@ -153,6 +159,29 @@ namespace IHTA::DSP::utils
 			return d;
 		}
 
+		void compute_cardinal_spline_slopes( ) noexcept
+		{
+			const T tension = T( 0.5 ); // Tension parameter (0 = Catmull-Rom, 1 = linear)
+			const size_t n  = m_x.size( );
+			m_d.resize( n );
+
+			for( size_t i = 0; i < n; ++i )
+			{
+				if( i == 0 )
+				{
+					m_d[i] = tension * ( m_y[1] - m_y[0] ) / ( m_x[1] - m_x[0] );
+				}
+				else if( i == n - 1 )
+				{
+					m_d[i] = tension * ( m_y[n - 1] - m_y[n - 2] ) / ( m_x[n - 1] - m_x[n - 2] );
+				}
+				else
+				{
+					m_d[i] = tension * ( m_y[i + 1] - m_y[i - 1] ) / ( m_x[i + 1] - m_x[i - 1] );
+				}
+			}
+		}
+
 		T interpolate( T xq ) const
 		{
 			// Constant extrapolation
@@ -176,7 +205,7 @@ namespace IHTA::DSP::utils
 				return m_y[i] * ( T( 1 ) - t ) + m_y[i + 1] * t;
 			}
 
-			// Hermite basis (PCHIP)
+			// Hermite basis
 			T t2 = t * t;
 			T t3 = t2 * t;
 

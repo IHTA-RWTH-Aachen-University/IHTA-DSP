@@ -18,6 +18,7 @@ struct InterpolationReference
 
 	MethodRef pchip;
 	MethodRef linear;
+	MethodRef cardinal;
 };
 
 TEST_CASE( "IHTA::DSP::utils::Interpolator1D", "[IHTA][DSP][Required][Interpolator1D]" )
@@ -65,23 +66,30 @@ TEST_CASE( "IHTA::DSP::utils::Interpolator1D", "[IHTA][DSP][Required][Interpolat
 		    IHTA::DSP::utils::Interpolator1D<float>( scipy_reference.x, scipy_reference.y, IHTA::DSP::utils::Interpolator1D<float>::Method::PCHIP );
 		const auto linear_interpolator =
 		    IHTA::DSP::utils::Interpolator1D<float>( scipy_reference.x, scipy_reference.y, IHTA::DSP::utils::Interpolator1D<float>::Method::Linear );
+		const auto cardinal_interpolator =
+		    IHTA::DSP::utils::Interpolator1D<float>( scipy_reference.x, scipy_reference.y, IHTA::DSP::utils::Interpolator1D<float>::Method::CardinalSpline );
 
-        const auto pchip_results = pchip_interpolator( scipy_reference.x_query );
-        const auto linear_results = linear_interpolator( scipy_reference.x_query );
+		const auto pchip_results  = pchip_interpolator( scipy_reference.x_query );
+		const auto linear_results = linear_interpolator( scipy_reference.x_query );
+		const auto cardinal_results  = cardinal_interpolator( scipy_reference.x_query );
 
 		for( size_t i = 0; i < scipy_reference.x_query.size( ); ++i )
 		{
-			const float xq = scipy_reference.x_query[i];
-            const float expected_pchip = scipy_reference.pchip.y[i];
-            const float expected_linear = scipy_reference.linear.y[i];
-            const float pchip_result = pchip_results[i];
-            const float linear_result = linear_results[i];
-            
-            INFO( "Query point: " << xq );
-            INFO( "PCHIP - Expected: " << expected_pchip << ", Result: " << pchip_result );
-            INFO( "Linear - Expected: " << expected_linear << ", Result: " << linear_result );
-            CHECK_THAT( pchip_result, Catch::Matchers::WithinRel( expected_pchip, 1e-5f ) );
-            CHECK_THAT( linear_result, Catch::Matchers::WithinRel( expected_linear, 1e-5f ) );
+			const float xq              = scipy_reference.x_query[i];
+			const float expected_pchip  = scipy_reference.pchip.y[i];
+			const float expected_linear = scipy_reference.linear.y[i];
+			const float expected_cardinal  = scipy_reference.cardinal.y[i];
+			const float pchip_result    = pchip_results[i];
+			const float linear_result   = linear_results[i];
+			const float cardinal_result    = cardinal_results[i];
+
+			INFO( "Query point: " << xq );
+			INFO( "PCHIP - Expected: " << expected_pchip << ", Result: " << pchip_result );
+			INFO( "Linear - Expected: " << expected_linear << ", Result: " << linear_result );
+			INFO( "Cardinal - Expected: " << expected_cardinal << ", Result: " << cardinal_result );
+			CHECK_THAT( pchip_result, Catch::Matchers::WithinRel( expected_pchip, 1e-5f ) );
+			CHECK_THAT( linear_result, Catch::Matchers::WithinRel( expected_linear, 1e-5f ) );
+			CHECK_THAT( cardinal_result, Catch::Matchers::WithinRel( expected_cardinal, 1e-5f ) );
 		}
 	}
 }
