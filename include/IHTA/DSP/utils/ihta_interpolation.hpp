@@ -102,7 +102,7 @@ namespace IHTA::DSP::utils
 
 		static constexpr int sign( T v ) { return ( v > T( 0 ) ) - ( v < T( 0 ) ); }
 
-		void compute_pchip_slopes( )
+		void compute_pchip_slopes( ) noexcept
 		{
 			const size_t n = m_x.size( );
 			m_d.resize( n );
@@ -146,7 +146,7 @@ namespace IHTA::DSP::utils
 			m_d[n - 1] = compute_edge_case( h[n - 2], h[n - 3], delta[n - 2], delta[n - 3] );
 		}
 
-		T compute_edge_case( T h0, T h1, T m0, T m1 ) const
+		[[nodiscard]] T compute_edge_case( T h0, T h1, T m0, T m1 ) const noexcept
 		{
 			T d = ( ( T( 2 ) * h0 + h1 ) * m0 - h0 * m1 ) / ( h0 + h1 );
 
