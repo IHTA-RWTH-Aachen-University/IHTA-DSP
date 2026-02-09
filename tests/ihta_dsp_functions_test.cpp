@@ -42,6 +42,43 @@ TEST_CASE( "IHTA::DSP::compute_minimum_phase", "[IHTA][DSP][Required][compute_mi
 		}
 	}
 
+	SECTION( "Short complex spectrum" )
+	{
+		// Define the magnitude spectrum
+		std::valarray<std::complex<float>> mag_short = { std::polar( 1.0f, 1.0f ), std::polar( 0.9f, 2.0f ), std::polar( 0.8f, 3.0f ), std::polar( 0.7f, 4.0f ) };
+		// Define the exptected values for the minimum-phase spectrum
+		std::valarray<std::complex<float>> desired_values = { { 0.9999999999999999, 0.0 },
+			                                                  { 0.8922513587745854, -0.11784529165352975 },
+			                                                  { 0.7919399354000062, -0.11327461639146583 },
+			                                                  { 0.6999999999999998, 0.0 } };
+
+		// Calculate the minimum-phase spectrum
+		auto complex_freq_short = IHTA::DSP::compute_minimum_phase( mag_short );
+
+		// Check if the calculated minimum-phase spectrum is close to the expected values
+		float tolerance = 0.1f;
+		for( size_t i = 0; i < mag_short.size( ); ++i )
+		{
+			INFO( "Bin " << i << ": Calculated = " << complex_freq_short[i] << ", Expected = " << desired_values[i] );
+			REQUIRE_THAT( complex_freq_short[i].real( ), Catch::Matchers::WithinRel( desired_values[i].real( ), tolerance ) );
+			REQUIRE_THAT( complex_freq_short[i].imag( ), Catch::Matchers::WithinRel( desired_values[i].imag( ), tolerance ) );
+		}
+
+
+		// Get magnitude of the complex frequency spectrum
+		std::valarray<float> mag_result( complex_freq_short.size( ) );
+		for( size_t i = 0; i < complex_freq_short.size( ); ++i )
+		{
+			mag_result[i] = std::abs( complex_freq_short[i] );
+		}
+
+		// Check if the calculated magnitude spectrum is close to the input magnitude spectrum
+		for( size_t i = 0; i < mag_short.size( ); ++i )
+		{
+			REQUIRE_THAT( mag_result[i], Catch::Matchers::WithinRel( std::abs( mag_short[i] ) ) );
+		}
+	}
+
 	SECTION( "Medium spectrum odd" )
 	{
 		// Define the magnitude spectrum

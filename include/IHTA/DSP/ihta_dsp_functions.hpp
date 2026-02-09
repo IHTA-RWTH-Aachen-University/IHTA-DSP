@@ -49,7 +49,17 @@ namespace IHTA::DSP
 	//! \return Minimum-phase complex frequency spectrum as a `std::valarray<std::complex<float>>`.
 	//! \note A small numerical offset is added to the input to avoid instability during logarithmic calculations.
 	//!       Symmetry in the cepstral domain ensures minimum-phase characteristics in the frequency domain.
-	IHTA_DSP_EXPORT std::valarray<std::complex<float>> compute_minimum_phase( const std::valarray<float>& mag_spectrum );
+	[[nodiscard]] IHTA_DSP_EXPORT std::valarray<std::complex<float>> compute_minimum_phase( std::span<const float> mag_spectrum );
+
+	[[nodiscard]] std::valarray<std::complex<float>> compute_minimum_phase( std::span<const std::complex<float>> mag_spectrum )
+	{
+		std::valarray<float> mag_only( mag_spectrum.size( ) );
+		for( size_t i = 0; i < mag_spectrum.size( ); ++i )
+		{
+			mag_only[i] = std::abs( mag_spectrum[i] );
+		}
+		return compute_minimum_phase( mag_only );
+	}
 
 	/// \brief Interpolates a spectrum using magnitude and phase spline interpolation.
 	/// \param y_values The complex values of the spectrum to be interpolated.
