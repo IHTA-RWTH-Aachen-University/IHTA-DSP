@@ -1,5 +1,6 @@
 #include "IHTA/DSP/ihta_dsp_functions.hpp"
-#include "IHTA/FFT/fft.hpp"
+
+#include <IHTA/FFT/fft.hpp>
 
 
 std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( const std::valarray<float>& X )
