@@ -27,6 +27,8 @@ option (DEVELOPER_MODE "Enable developer mode (extra warnings, testing, ...)" ON
 
 # ---End: Options---
 
+add_subdirectory(external_libs)
+
 ihta_add_library (
 	NAME ${PROJECT_NAME}
 	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp 

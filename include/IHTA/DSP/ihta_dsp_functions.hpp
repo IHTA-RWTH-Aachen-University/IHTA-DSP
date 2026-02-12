@@ -23,8 +23,6 @@
 #define INCLUDE_WATCHER_IHTA_DSP_IHTA_DSP_FUNCTIONS_HPP
 
 
-#include <IHTA/DSP/ihta_ndaudio.hpp>
-#include <IHTA/DSP/ihta_ndaudio_channel.hpp>
 #include <IHTA_DSP_export.h>
 #include <complex>
 #include <iterator>
