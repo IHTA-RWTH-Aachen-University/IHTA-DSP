@@ -27,13 +27,15 @@ option (DEVELOPER_MODE "Enable developer mode (extra warnings, testing, ...)" ON
 
 # ---End: Options---
 
+add_subdirectory(external_libs)
+
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp include/IHTA/DSP/ihta_ndaudio.hpp
+	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp include/IHTA/DSP/ihta_ndaudio.hpp
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
-	TEST_SOURCES tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
@@ -46,6 +48,12 @@ if (DEVELOPER_MODE)
 		target_compile_options (${LIB_TARGET} PRIVATE /W4 /WX)
 	endif ()
 endif ()
+
+target_link_system_libraries (
+	${LIB_TARGET}
+	PRIVATE
+	IHTA::IHTAFFT
+)
 
 packageProject (
 	NAME ${PROJECT_NAME}
