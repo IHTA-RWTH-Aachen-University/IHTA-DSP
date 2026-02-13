@@ -1,4 +1,10 @@
 CPMAddPackage (
+	NAME IHTAUtilityLibs
+	GIT_REPOSITORY https://git.rwth-aachen.de/ita/ihtautilitylibs
+	GIT_TAG develop
+)
+
+CPMAddPackage (
 	NAME poly-scribe
 	GITHUB_REPOSITORY pingelit/poly-scribe
 	GIT_TAG v1.0.0
