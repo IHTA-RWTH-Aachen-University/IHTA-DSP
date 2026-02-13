@@ -10,4 +10,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add N-dimensional audio class (!1)
+- Add audio processor interface (!2)
 - Move the minimum phase function from ITAPropagationModels (!5)
