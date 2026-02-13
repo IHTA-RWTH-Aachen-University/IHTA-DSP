@@ -11,4 +11,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add N-dimensional audio class (!1)
 - Add audio processor interface (!2)
+- Add spatialization audio processor with passthrough and ambisonics (!3)
 - Move the minimum phase function from ITAPropagationModels (!5)
