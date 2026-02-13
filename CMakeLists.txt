@@ -27,13 +27,15 @@ option (DEVELOPER_MODE "Enable developer mode (extra warnings, testing, ...)" ON
 
 # ---End: Options---
 
+add_subdirectory(external_libs)
+
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp
+	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp 
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
-	# TEST_SOURCES test/logger_registry_test.cpp
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
@@ -46,6 +48,28 @@ if (DEVELOPER_MODE)
 		target_compile_options (${LIB_TARGET} PRIVATE /W4 /WX)
 	endif ()
 endif ()
+
+target_link_system_libraries (
+	${LIB_TARGET}
+	PRIVATE
+	IHTA::IHTAFFT
+)
+
+packageProject (
+	NAME ${PROJECT_NAME}
+	VERSION ${PROJECT_VERSION}
+	BINARY_DIR ${PROJECT_BINARY_DIR}
+	INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include
+	INCLUDE_DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+	DEPENDENCIES ""
+	COMPATIBILITY ExactVersion
+	NAMESPACE IHTA
+	DISABLE_VERSION_SUFFIX YES
+	VERSION_HEADER "IHTA_DSP_version.h"
+	EXPORT_HEADER "IHTA_DSP_export.h"
+)
+
+target_include_directories (${LIB_TARGET} PUBLIC "$<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/PackageProjectInclude>")
 
 # --- Documentation ---
 
