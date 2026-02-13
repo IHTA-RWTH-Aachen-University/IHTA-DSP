@@ -31,11 +31,11 @@ add_subdirectory(external_libs)
 
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp 
+	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp include/IHTA/DSP/ihta_ndaudio.hpp
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
-	TEST_SOURCES tests/ihta_dsp_functions_test.cpp
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
