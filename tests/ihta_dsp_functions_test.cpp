@@ -1,5 +1,6 @@
 #include <IHTA/DSP/ihta_dsp_functions.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators_all.hpp>
 #include <catch2/matchers/catch_matchers_all.hpp>
 
 TEST_CASE( "IHTA::DSP::compute_minimum_phase", "[IHTA][DSP][Required][compute_minimum_phase]" )
@@ -238,6 +239,118 @@ TEST_CASE( "IHTA::DSP::compute_minimum_phase", "[IHTA][DSP][Required][compute_mi
 		for( size_t i = 0; i < mag_long.size( ); ++i )
 		{
 			REQUIRE_THAT( mag_result[i], Catch::Matchers::WithinRel( mag_long[i] ) );
+		}
+	}
+}
+
+TEST_CASE( "IHTA::DSP::linspace", "[IHTA][DSP][Required][linspace]" )
+{
+	SECTION( "Random parameters" )
+	{
+		// Generate random values for the start, end, and number of steps
+		const auto begin = GENERATE( take( 2, random( -100.f, 100.f ) ) );
+		const auto end   = GENERATE_REF( take( 2, random( begin + 1, 101.f ) ) );
+		const auto steps = GENERATE( take( 2, random( 1, 100 ) ) );
+
+		// Call the linspace function with the generated parameters
+		const auto values = IHTA::DSP::linspace<float>( begin, end, steps );
+
+		// Check if the generated values are correct
+		REQUIRE( values.size( ) == steps );
+		CHECK_THAT( values[0], Catch::Matchers::WithinRel( begin ) );
+		CHECK_THAT( values[values.size( ) - 1], Catch::Matchers::WithinRel( end ) );
+
+		// Check if the values are evenly spaced
+		if( steps > 1 )
+		{
+			const auto step_size = ( end - begin ) / ( steps - 1 );
+			for( size_t i = 1; i < values.size( ); ++i )
+			{
+				CHECK_THAT( values[i] - values[i - 1], Catch::Matchers::WithinRel( step_size, 1000 * std::numeric_limits<float>::epsilon( ) ) );
+			}
+		}
+	}
+	SECTION( "Fixed parameters" )
+	{
+		const auto values = IHTA::DSP::linspace<float>( 1.f, 2.f, 5 );
+
+		REQUIRE( values.size( ) == 5 );
+		CHECK_THAT( values[0], Catch::Matchers::WithinRel( 1.f ) );
+		CHECK_THAT( values[1], Catch::Matchers::WithinRel( 1.25f ) );
+		CHECK_THAT( values[2], Catch::Matchers::WithinRel( 1.5f ) );
+		CHECK_THAT( values[3], Catch::Matchers::WithinRel( 1.75f ) );
+		CHECK_THAT( values[4], Catch::Matchers::WithinRel( 2.f ) );
+	}
+}
+
+TEST_CASE( "IHTA::DSP::arg", "[IHTA][DSP][Required][arg]" )
+{
+	std::valarray<std::complex<float>> complex_array( 5 );
+
+	for( size_t i = 0; i < complex_array.size( ); ++i )
+	{
+		complex_array[i] = std::polar( 1.0f, static_cast<float>( i ) * 0.5f * std::numbers::pi_v<float> ); // Create complex numbers with magnitude 1 and varying angles
+	}
+
+	std::valarray<float> angles = IHTA::DSP::arg( complex_array, true );
+
+	for( size_t i = 0; i < complex_array.size( ); ++i )
+	{
+		float expected_angle = static_cast<float>( i ) * 0.5f * std::numbers::pi_v<float>;
+		CHECK_THAT( angles[i], Catch::Matchers::WithinRel( expected_angle ) );
+	}
+}
+
+
+TEST_CASE( "IHTA::DSP::interpolate_spectrum", "[IHTA][DSP][Required][interpolate_spectrum]" )
+{
+	const auto old_freqs = IHTA::DSP::linspace<float>( 0.f, 1000.f, 11 ); // 11 points from 0 to 1000 Hz aka sampling rate of 2000 Hz
+	const auto new_freqs =
+	    IHTA::DSP::linspace<float>( 0.f, 1200.f, 21 ); // 21 points from 0 to 1200 Hz aka sampling rate of 2400 Hz -> force extrapolation for frequencies above 1000 Hz
+
+	const auto reference_function = []( float freq )
+	{
+		return std::polar( 0.5f + 0.5f * std::sin( freq * std::numbers::pi_v<float> / 1000.f ),
+		                   freq * 0.01f ); // Create a spectrum with magnitude 1 and phase linearly increasing with frequency
+	};
+
+	std::valarray<std::complex<float>> old_spectrum( old_freqs.size( ) );
+	for( size_t i = 0; i < old_freqs.size( ); ++i )
+	{
+		old_spectrum[i] = reference_function( old_freqs[i] );
+	}
+
+	std::valarray<std::complex<float>> reference_spectrum( new_freqs.size( ) );
+	for( size_t i = 0; i < new_freqs.size( ); ++i )
+	{
+		reference_spectrum[i] = reference_function( new_freqs[i] );
+	}
+
+	std::valarray<std::complex<float>> interpolated_spectrum = IHTA::DSP::interpolate_spectrum( old_spectrum, old_freqs, new_freqs );
+
+	const float tolerance = 5e-3f;
+
+	for( size_t i = 0; i < new_freqs.size( ); ++i )
+	{
+		if( new_freqs[i] > old_freqs[old_freqs.size( ) - 1] ) // extrapolation case
+		{
+			INFO( "Frequency: " << new_freqs[i] << " Hz, Interpolated: " << interpolated_spectrum[i] << ", Reference: " << reference_spectrum[i] );
+
+			const auto last_orig_value = old_spectrum[old_spectrum.size( ) - 1];
+			CHECK_THAT( interpolated_spectrum[i].real( ), Catch::Matchers::WithinAbs( last_orig_value.real( ), tolerance ) );
+			CHECK_THAT( interpolated_spectrum[i].imag( ), Catch::Matchers::WithinAbs( last_orig_value.imag( ), tolerance ) );
+
+			CHECK_THAT( std::abs( interpolated_spectrum[i] ), Catch::Matchers::WithinAbs( std::abs( last_orig_value ), tolerance ) );
+			CHECK_THAT( std::arg( interpolated_spectrum[i] ), Catch::Matchers::WithinAbs( std::arg( last_orig_value ), tolerance ) );
+		}
+		else
+		{
+			INFO( "Frequency: " << new_freqs[i] << " Hz, Interpolated: " << interpolated_spectrum[i] << ", Reference: " << reference_spectrum[i] );
+			CHECK_THAT( interpolated_spectrum[i].real( ), Catch::Matchers::WithinAbs( reference_spectrum[i].real( ), tolerance ) );
+			CHECK_THAT( interpolated_spectrum[i].imag( ), Catch::Matchers::WithinAbs( reference_spectrum[i].imag( ), tolerance ) );
+
+			CHECK_THAT( std::abs( interpolated_spectrum[i] ), Catch::Matchers::WithinAbs( std::abs( reference_spectrum[i] ), tolerance ) );
+			CHECK_THAT( std::arg( interpolated_spectrum[i] ), Catch::Matchers::WithinAbs( std::arg( reference_spectrum[i] ), tolerance ) );
 		}
 	}
 }
