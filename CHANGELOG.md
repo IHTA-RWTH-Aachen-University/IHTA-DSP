@@ -15,3 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add some preliminary arithmetic functions on `NdAudio`s (!4)
 - Move the minimum phase function from ITAPropagationModels (!5)
 - Add interpolator and spectrum interpolation methods (!6)
+
+### Refactor
+
+- Improve the bump version CHANGELOG handling
