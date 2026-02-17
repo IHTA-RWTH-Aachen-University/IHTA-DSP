@@ -27,16 +27,18 @@ option (DEVELOPER_MODE "Enable developer mode (extra warnings, testing, ...)" ON
 
 # ---End: Options---
 
-add_subdirectory(external_libs)
+add_subdirectory (external_libs)
 
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp include/IHTA/DSP/ihta_ndaudio.hpp src/IHTA/DSP/spatialization/ihta_spatialization.cpp
+	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp
+			include/IHTA/DSP/ihta_ndaudio.hpp src/IHTA/DSP/spatialization/ihta_spatialization.cpp
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
 	OUT_TEST TEST_TARGET
-	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp
+				 tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp tests/ihta_ndaudio_func_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
@@ -93,9 +95,7 @@ endif ()
 add_custom_command (
 	TARGET ${LIB_TARGET}
 	POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			$<TARGET_FILE:OpenBLAS>
-			$<TARGET_FILE_DIR:${LIB_TARGET}>
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:OpenBLAS> $<TARGET_FILE_DIR:${LIB_TARGET}>
 	COMMENT "Copying OpenBLAS dll to binary dir"
 )
 

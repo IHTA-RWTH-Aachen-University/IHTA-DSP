@@ -63,6 +63,34 @@ namespace IHTA::DSP
 		[[nodiscard]] constexpr const T* cbegin( ) const noexcept { return m_data; }
 		[[nodiscard]] constexpr const T* cend( ) const noexcept { return m_data + m_n_samples; }
 
+		constexpr NdAudioChannel<T> operator+=( const NdAudioChannel<T>& other )
+		{
+			if( m_n_samples != other.n_samples( ) )
+			{
+				throw std::invalid_argument( "Channels must have the same number of samples for addition." );
+			}
+
+			for( size_t n = 0; n < m_n_samples; ++n )
+			{
+				m_data[n] += other[n];
+			}
+			return *this;
+		}
+
+		constexpr NdAudioChannel<T> operator-=( const NdAudioChannel<T>& other )
+		{
+			if( m_n_samples != other.n_samples( ) )
+			{
+				throw std::invalid_argument( "Channels must have the same number of samples for subtraction." );
+			}
+
+			for( size_t n = 0; n < m_n_samples; ++n )
+			{
+				m_data[n] -= other[n];
+			}
+			return *this;
+		}
+
 	private:
 		T* m_data;
 		size_t m_n_samples;

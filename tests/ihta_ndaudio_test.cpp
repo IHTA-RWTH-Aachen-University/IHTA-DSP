@@ -106,6 +106,77 @@ TEST_CASE( "IHTA_DSP::NdAudio", "[Required][NdAudio]" )
 			}
 		}
 	}
+	SECTION( "From view" )
+	{
+		const size_t n_samples    = 4;
+		const size_t channel_jump = 10;
+		NdAudio<float> audio( n_samples, { 2, 3 } );
+
+		size_t channel_index = 0;
+		for( auto& channel: audio )
+		{
+			REQUIRE( channel.n_samples( ) == n_samples );
+			for( size_t i = 0; i < channel.n_samples( ); ++i )
+			{
+				channel[i] = static_cast<float>( channel_index * channel_jump + i );
+			}
+			++channel_index;
+		}
+		REQUIRE( channel_index == audio.n_channels( ) );
+
+		auto view = audio.view( );
+		NdAudio<float> audio_from_view( view );
+		REQUIRE( audio_from_view.n_channels( ) == audio.n_channels( ) );
+		REQUIRE( audio_from_view.n_samples( ) == audio.n_samples( ) );
+		REQUIRE( audio_from_view.data_size( ) == audio.data_size( ) );
+		REQUIRE_THAT( audio_from_view.shape( ), Catch::Matchers::Equals( audio.shape( ) ) );
+		REQUIRE_THAT( audio_from_view.channel_shape( ), Catch::Matchers::Equals( audio.channel_shape( ) ) );
+
+		channel_index = 0;
+		for( size_t ch = 0; ch < audio.n_channels( ); ++ch )
+		{
+			const auto& original_channel = audio[ch];
+			const auto& copied_channel   = audio_from_view[ch];
+			REQUIRE( copied_channel.n_samples( ) == original_channel.n_samples( ) );
+			for( size_t i = 0; i < copied_channel.n_samples( ); ++i )
+			{
+				CHECK( copied_channel[i] == original_channel[i] );
+			}
+		}
+	}
+	SECTION( "From smaller view" )
+	{
+		const size_t n_samples = 4;
+		NdAudio<float> audio( n_samples, { 2, 3 } );
+		// Fill audio with some test data
+		float value = 1.0f;
+		for( auto& channel: audio )
+		{
+			for( auto& sample: channel )
+			{
+				sample = value++;
+			}
+		}
+
+		auto view = audio.view( ).slice_dim( 0, 1 ); // Slice to shape [3, 4]
+		NdAudio<float> audio_from_view( view );
+		REQUIRE( audio_from_view.n_channels( ) == view.n_channels( ) );
+		REQUIRE( audio_from_view.n_samples( ) == view.n_samples( ) );
+		REQUIRE( audio_from_view.data_size( ) == view.data_size( ) );
+		REQUIRE_THAT( audio_from_view.shape( ), Catch::Matchers::Equals( view.shape( ) ) );
+		REQUIRE_THAT( audio_from_view.channel_shape( ), Catch::Matchers::Equals( view.channel_shape( ) ) );
+
+		for( size_t ch = 0; ch < audio_from_view.n_channels( ); ++ch )
+		{
+			const auto& original_channel = view[ch];
+			const auto& copied_channel   = audio_from_view[ch];
+			REQUIRE( copied_channel.n_samples( ) == original_channel.n_samples( ) );
+			for( size_t i = 0; i < copied_channel.n_samples( ); ++i )
+			{
+				CHECK( copied_channel[i] == original_channel[i] );
+			}
+		}
+	}
 }
 
 TEST_CASE( "IHTA_DSP::NdAudioView", "[Required][NdAudioView]" )

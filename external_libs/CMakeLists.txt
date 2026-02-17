@@ -47,9 +47,10 @@ if (SAF_ADDED)
 
 	set_target_properties (saf saf_example_ambi_enc PROPERTIES FOLDER external_libs/saf)
 
-	# I'm getting C1001 Internal Compiler Error when compiling SAF with optimizations on. Disabling optimizations seems to fix the issue.
+	# I'm getting C1001 Internal Compiler Error when compiling SAF with optimizations on. Disabling optimizations seems
+	# to fix the issue.
 	if (MSVC)
-		target_compile_options (saf PRIVATE /O1)
-		target_compile_options (saf_example_ambi_enc PRIVATE /O1)
-	endif ()	
+		target_compile_options (saf PRIVATE "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:/O1>")
+		target_compile_options (saf_example_ambi_enc PRIVATE "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:/O1>")
+	endif ()
 endif ()

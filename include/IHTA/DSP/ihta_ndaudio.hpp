@@ -78,6 +78,11 @@ namespace IHTA::DSP
 			}
 		}
 
+		constexpr NdAudioView( const T* data, const std::vector<std::size_t>& shape, std::vector<std::size_t> strides = { } )
+		    : NdAudioView( const_cast<T*>( data ), shape, std::move( strides ) )
+		{
+		}
+
 		constexpr NdAudioView( std::vector<T*>&& data_vec, const std::vector<std::size_t>& shape, std::vector<std::size_t> strides = { } )
 		    : m_shape( shape )
 		    , m_ndim( shape.size( ) )
@@ -105,6 +110,9 @@ namespace IHTA::DSP
 		{
 		}
 
+		constexpr NdAudioView( const NdAudioChannel<T>& channel ) : NdAudioView( channel.data( ), std::vector<std::size_t> { 1, channel.n_samples( ) } ) {}
+
+		// [[nodiscard]] constexpr const T** data( ) const noexcept { return m_channel_data_vec.data( ); }
 		[[nodiscard]] constexpr size_t data_size( ) const noexcept
 		{
 			return std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
@@ -131,6 +139,8 @@ namespace IHTA::DSP
 			}
 			return NdAudioChannel<T>( m_channel_data_vec[channel_index], n_samples( ) );
 		}
+
+		[[nodiscard]] constexpr NdAudioChannel<T> operator[]( std::vector<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
 
 		[[nodiscard]] constexpr NdAudioView<T> slice_dim( size_t dim, size_t index ) const
 		{
@@ -172,6 +182,11 @@ namespace IHTA::DSP
 		}
 
 		[[nodiscard]] constexpr NdAudioChannel<T> channel_slice( std::initializer_list<std::size_t> channel_indices ) const
+		{
+			return channel_slice( std::vector<std::size_t>( channel_indices ) );
+		}
+
+		[[nodiscard]] constexpr NdAudioChannel<T> channel_slice( std::vector<std::size_t> channel_indices ) const
 		{
 			const auto channel_shape = this->channel_shape( );
 			if( channel_indices.size( ) > channel_shape.size( ) )
@@ -233,6 +248,8 @@ namespace IHTA::DSP
 	class NdAudio
 	{
 	public:
+		constexpr NdAudio( ) = default;
+
 		constexpr explicit NdAudio( size_t n_samples, const std::vector<std::size_t>& channel_shape = { } )
 		{
 			m_shape.resize( channel_shape.size( ) + 1 );
@@ -242,6 +259,18 @@ namespace IHTA::DSP
 			m_strides   = detail::compute_strides( m_shape );
 			m_data_size = std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
 			m_data      = std::make_unique<T[]>( m_data_size );
+		}
+
+		constexpr NdAudio( const NdAudioView<T>& view )
+		{
+			m_shape     = view.shape( );
+			m_strides   = detail::compute_strides( m_shape );
+			m_data_size = std::accumulate( m_shape.begin( ), m_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
+			m_data      = std::make_unique<T[]>( m_data_size );
+			for( size_t ch = 0; ch < n_channels( ); ++ch )
+			{
+				std::copy( view[ch].begin( ), view[ch].end( ), m_data.get( ) + ch * n_samples( ) );
+			}
 		}
 
 		[[nodiscard]] constexpr T* data( ) noexcept { return m_data.get( ); }
@@ -262,6 +291,7 @@ namespace IHTA::DSP
 
 		[[nodiscard]] constexpr auto channel_slice( std::initializer_list<std::size_t> channel_indices ) const { return this->view( ).channel_slice( channel_indices ); }
 		[[nodiscard]] constexpr NdAudioChannel<T> operator[]( std::initializer_list<std::size_t> channel_indices ) const { return channel_slice( channel_indices ); }
+		[[nodiscard]] constexpr NdAudioChannel<T> operator[]( size_t channel_index ) const { return this->view( )[channel_index]; }
 
 		[[nodiscard]] constexpr NdAudioView<T> view( ) noexcept { return NdAudioView<T>( m_data.get( ), m_shape ); }
 		[[nodiscard]] constexpr const NdAudioView<T> view( ) const noexcept { return NdAudioView<T>( m_data.get( ), m_shape ); }
@@ -287,8 +317,8 @@ namespace IHTA::DSP
 	private:
 		std::vector<std::size_t> m_shape;
 		std::vector<std::size_t> m_strides;
-		std::size_t m_data_size = 0;
-		std::unique_ptr<T[]> m_data;
+		std::size_t m_data_size     = 0;
+		std::unique_ptr<T[]> m_data = nullptr;
 	};
 
 	template<typename T>
