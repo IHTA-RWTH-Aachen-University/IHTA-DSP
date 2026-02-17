@@ -146,7 +146,7 @@ TEST_CASE( "IHTA_DSP::NdAudio", "[Required][NdAudio]" )
 	}
 	SECTION( "From smaller view" )
 	{
-		const size_t n_samples    = 4;
+		const size_t n_samples = 4;
 		NdAudio<float> audio( n_samples, { 2, 3 } );
 		// Fill audio with some test data
 		float value = 1.0f;
