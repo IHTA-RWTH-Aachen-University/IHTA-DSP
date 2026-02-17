@@ -49,17 +49,8 @@ if (SAF_ADDED)
 
 	# I'm getting C1001 Internal Compiler Error when compiling SAF with optimizations on. Disabling optimizations seems
 	# to fix the issue.
-	get_target_property (SAF_COMPILE_OPTIONS saf COMPILE_OPTIONS)
-	if (SAF_COMPILE_OPTIONS)
-		foreach (option ${SAF_COMPILE_OPTIONS})
-			if (option STREQUAL "/O2")
-				target_compile_options (saf PRIVATE /O1)
-				target_compile_options (saf_example_ambi_enc PRIVATE /O1)
-				message (
-					WARNING
-						"SAF is being compiled with /O1 instead of /O2 due to an internal compiler error. This may lead to reduced performance."
-				)
-			endif ()
-		endforeach ()
+	if (MSVC)
+		target_compile_options (saf PRIVATE "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:/O1>")
+		target_compile_options (saf_example_ambi_enc PRIVATE "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:/O1>")
 	endif ()
 endif ()
