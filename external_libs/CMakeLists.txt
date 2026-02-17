@@ -1,8 +1,10 @@
-CPMAddPackage (
-	NAME IHTAUtilityLibs
-	GIT_REPOSITORY https://git.rwth-aachen.de/ita/ihtautilitylibs
-	GIT_TAG develop
-)
+if (NOT TARGET IHTAUtilityLibs)
+	CPMAddPackage (
+		NAME IHTAUtilityLibs
+		GIT_REPOSITORY https://git.rwth-aachen.de/ita/ihtautilitylibs
+		GIT_TAG develop
+	)
+endif ()
 
 CPMAddPackage (
 	NAME poly-scribe

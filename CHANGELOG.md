@@ -19,3 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Refactor
 
 - Improve the bump version CHANGELOG handling (!8)
+
+### Fix
+
+- Add check before getting IHTAUtilityLibs (!7)
