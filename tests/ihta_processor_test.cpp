@@ -25,20 +25,26 @@ struct DummyProcessor : public ProcessorInterface<float>
 		}
 	}
 
-	const std::vector<size_t> input_channel_shape( ) const override { return m_input_shape; }
+	void prepare( float /* t_sample_rate */, size_t /* t_samples_per_block */ ) override {}
 
-	const std::vector<size_t> output_channel_shape( ) const override { return m_output_shape; }
+	const std::vector<int> input_channel_shape( ) const override { return m_input_shape; }
 
-	std::vector<size_t> m_input_shape { 2, 3 };
-	std::vector<size_t> m_output_shape { 2, 3 };
+	const std::vector<int> output_channel_shape( ) const override { return m_output_shape; }
+
+	std::vector<int> m_input_shape { 2, 3 };
+	std::vector<int> m_output_shape { 2, 3 };
 };
 
 TEST_CASE( "IHTA_DSP::ProcessorInterface/process-overloads", "[Required][ProcessorInterface]" )
 {
 	DummyProcessor processor;
 
-	const size_t n_samples             = 4;
-	const auto input_channel_shape     = processor.input_channel_shape( );
+	const size_t n_samples = 4;
+
+	const std::vector<int> input_channel_shape_int = processor.input_channel_shape( );
+	std::vector<std::size_t> input_channel_shape;
+	input_channel_shape.reserve( processor.input_channel_shape( ).size( ) );
+	std::ranges::transform( input_channel_shape_int, std::back_inserter( input_channel_shape ), []( int v ) { return static_cast<size_t>( v ); } );
 	const size_t expected_num_elements = std::accumulate( input_channel_shape.begin( ), input_channel_shape.end( ), size_t( 1 ), std::multiplies<size_t>( ) );
 
 	SECTION( "NdAudioView" )

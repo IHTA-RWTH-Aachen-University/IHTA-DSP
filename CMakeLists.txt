@@ -31,12 +31,12 @@ add_subdirectory(external_libs)
 
 ihta_add_library (
 	NAME ${PROJECT_NAME}
-	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp include/IHTA/DSP/ihta_ndaudio.hpp
+	SOURCES src/IHTA/DSP/ihta_dsp.cpp include/IHTA/DSP/ihta_dsp.hpp src/IHTA/DSP/ihta_dsp_functions.cpp include/IHTA/DSP/ihta_ndaudio.hpp src/IHTA/DSP/spatialization/ihta_spatialization.cpp
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
 	OUT_TEST TEST_TARGET
-	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_dsp_utils_test.cpp
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
@@ -50,15 +50,54 @@ if (DEVELOPER_MODE)
 	endif ()
 endif ()
 
+generate_data_structures (
+	${PROJECT_NAME}
+	DEV_MODE
+	${DEVELOPER_MODE}
+	IDL_FILE
+	idl/configs.webidl
+	AUTHOR_NAME
+	"Pascal Palenda"
+	AUTHOR_MAIL
+	"ppa@akustik.rwth-aachen.de"
+	NAMESPACE
+	"IHTA::DSP"
+	LICENCE
+	"Apache License 2.0"
+	OUTPUT_HEADER_DIR
+	"include/IHTA/DSP"
+	OUTPUT_CPP
+	"configs.hpp"
+	IN_SOURCE_PATH
+	${CMAKE_CURRENT_SOURCE_DIR}
+	USE_IN_SOURCE
+	TRUE
+)
+
 target_link_system_libraries (
 	${LIB_TARGET}
+	PUBLIC
+	poly-scribe::poly-scribe
 	PRIVATE
+	saf_example_ambi_enc
+	saf
+	$<BUILD_INTERFACE:OpenBLAS>
 	IHTA::IHTAFFT
 )
 
 if (DEVELOPER_MODE)
 	target_compile_definitions (${TEST_TARGET} PRIVATE TEST_RESOURCES="${CMAKE_CURRENT_LIST_DIR}/tests/")
 endif ()
+
+# copy the dll of OpenBLAS to the binary dir
+add_custom_command (
+	TARGET ${LIB_TARGET}
+	POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			$<TARGET_FILE:OpenBLAS>
+			$<TARGET_FILE_DIR:${LIB_TARGET}>
+	COMMENT "Copying OpenBLAS dll to binary dir"
+)
 
 packageProject (
 	NAME ${PROJECT_NAME}
