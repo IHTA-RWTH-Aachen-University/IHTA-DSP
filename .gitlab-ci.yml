@@ -34,14 +34,14 @@ stages:
     untracked: false
     when: always
     paths:
-      - $BUILD_DIR/$TARGET/coverage.xml
-      - $BUILD_DIR/$TARGET/coverage_trim.xml
-      - $BUILD_DIR/$TARGET/result-junit.xml
+      - $BUILD_DIR/coverage.xml
+      - $BUILD_DIR/coverage_trim.xml
+      - $BUILD_DIR/result-junit.xml
     reports:
-      junit: $BUILD_DIR/$TARGET/result-junit.xml
+      junit: $BUILD_DIR/result-junit.xml
       coverage_report:
         coverage_format: cobertura
-        path: $BUILD_DIR/$TARGET/coverage_trim.xml
+        path: $BUILD_DIR/coverage_trim.xml
   needs: [cmake-build]
 
 changelog-updated:
