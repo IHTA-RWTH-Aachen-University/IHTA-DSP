@@ -1,4 +1,10 @@
 CPMAddPackage (
+	NAME IHTAUtilityLibs
+	GIT_REPOSITORY https://git.rwth-aachen.de/ita/ihtautilitylibs
+	GIT_TAG develop
+)
+
+CPMAddPackage (
 	NAME poly-scribe
 	GITHUB_REPOSITORY pingelit/poly-scribe
 	GIT_TAG v1.0.0
@@ -40,4 +46,10 @@ if (SAF_ADDED)
 	target_link_libraries (saf_example_ambi_enc PRIVATE $<BUILD_INTERFACE:OpenBLAS>)
 
 	set_target_properties (saf saf_example_ambi_enc PROPERTIES FOLDER external_libs/saf)
+
+	# I'm getting C1001 Internal Compiler Error when compiling SAF with optimizations on. Disabling optimizations seems to fix the issue.
+	if (MSVC)
+		target_compile_options (saf PRIVATE /O1)
+		target_compile_options (saf_example_ambi_enc PRIVATE /O1)
+	endif ()	
 endif ()

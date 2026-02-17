@@ -3,7 +3,7 @@
  * \brief Automatically generated using poly-scribe-code-gen.
  * \author Pascal Palenda ppa@akustik.rwth-aachen.de
  * \copyright
- * Copyright (c) 2025-present Pascal Palenda
+ * Copyright (c) 2026-present Pascal Palenda
  * Distributed under the Apache License 2.0 licence.
  */
 

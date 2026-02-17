@@ -23,25 +23,25 @@ stages:
     - win
   script:
     - ctest --test-dir $BUILD_DIR -R ".*$TARGET.*\." -C RelWithDebInfo
-    - $sCoverage = Select-Xml -Path $BUILD_DIR/$TARGET/coverage.xml -XPath /coverage | ForEach-Object { $_.Node."line-rate" }
+    - $sCoverage = Select-Xml -Path $BUILD_DIR/coverage.xml -XPath /coverage | ForEach-Object { $_.Node."line-rate" }
     - $dCoverage = $sCoverage -as [double]
     - ($dCoverage * 100).ToString('COV 0.00', [System.Globalization.CultureInfo]::InvariantCulture)
     - $PROJ_DIR_TRIMMED = $CI_PROJECT_DIR.Remove(0,3)
-    - (Get-Content $BUILD_DIR/$TARGET/coverage.xml) -replace "filename=""$([regex]::escape($PROJ_DIR_TRIMMED))\\(.*?)""", 'filename="$1"' | Out-File $BUILD_DIR/$TARGET/coverage_trim.xml
+    - (Get-Content $BUILD_DIR/coverage.xml) -replace "filename=""$([regex]::escape($PROJ_DIR_TRIMMED))\\(.*?)""", 'filename="$1"' | Out-File $BUILD_DIR/coverage_trim.xml
   coverage: '/COV \d+\.\d+/'
   artifacts:
     name: $TARGET-test-artifacts
     untracked: false
     when: always
     paths:
-      - $BUILD_DIR/$TARGET/coverage.xml
-      - $BUILD_DIR/$TARGET/coverage_trim.xml
-      - $BUILD_DIR/$TARGET/result-junit.xml
+      - $BUILD_DIR/coverage.xml
+      - $BUILD_DIR/coverage_trim.xml
+      - $BUILD_DIR/result-junit.xml
     reports:
-      junit: $BUILD_DIR/$TARGET/result-junit.xml
+      junit: $BUILD_DIR/result-junit.xml
       coverage_report:
         coverage_format: cobertura
-        path: $BUILD_DIR/$TARGET/coverage_trim.xml
+        path: $BUILD_DIR/coverage_trim.xml
   needs: [cmake-build]
 
 changelog-updated:
