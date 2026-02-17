@@ -15,7 +15,7 @@ build-artifacts = "mkdocs build --no-directory-urls"
 doc-cov = "docstr-coverage src/egret -b docs --skip-file-doc --skip-init"
 
 [tool.bumpversion]
-current_version = "0.0.0"
+current_version = "0.1.0"
 parse = """(?x)(?P<major>0|[1-9]\\d*)\\.(?P<minor>0|[1-9]\\d*)\\.(?P<patch>0|[1-9]\\d*)"""
 serialize = [
     "{major}.{minor}.{patch}",

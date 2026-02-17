@@ -11,7 +11,7 @@ FetchContent_MakeAvailable (IHTACMakeCommon)
 project (
 	IHTA_DSP
 	LANGUAGES CXX C
-	VERSION 0.0.0
+	VERSION 0.1.0
 )
 
 init_project ()
