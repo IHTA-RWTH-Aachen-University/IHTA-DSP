@@ -35,7 +35,8 @@ ihta_add_library (
 	NAMESPACE IHTA
 	IDE_FOLDER IHTA_DSP
 	OUT_LIB LIB_TARGET
-	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_ambisonics_test.cpp
+	OUT_TEST TEST_TARGET
+	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 
@@ -83,6 +84,10 @@ target_link_system_libraries (
 	$<BUILD_INTERFACE:OpenBLAS>
 	IHTA::IHTAFFT
 )
+
+if (DEVELOPER_MODE)
+	target_compile_definitions (${TEST_TARGET} PRIVATE TEST_RESOURCES="${CMAKE_CURRENT_LIST_DIR}/tests/")
+endif ()
 
 # copy the dll of OpenBLAS to the binary dir
 add_custom_command (

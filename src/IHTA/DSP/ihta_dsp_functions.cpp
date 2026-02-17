@@ -1,9 +1,10 @@
 #include "IHTA/DSP/ihta_dsp_functions.hpp"
 
-#include <IHTA/FFT/fft.hpp>
+#include "IHTA/DSP/utils/ihta_interpolation.hpp"
+#include "IHTA/FFT/fft.hpp"
 
 
-std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( const std::valarray<float>& X )
+std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( std::span<const float> X )
 {
 	// X contains values from 0 Hz to Nyquist  Linear!!!
 	// We need the full FFT length N = 2*(InputSize - 1)
@@ -84,4 +85,27 @@ std::valarray<std::complex<float>> IHTA::DSP::compute_minimum_phase( const std::
 	}
 
 	return Yhat;
+}
+
+std::valarray<std::complex<float>> IHTA::DSP::interpolate_spectrum( std::span<const std::complex<float>> y_values, std::span<const float> x_values,
+                                                                    std::span<const float> x_new, IHTA::DSP::utils::Interpolator1D<float>::Method method )
+{
+	std::vector<float> old_magnitude( y_values.size( ) );
+	std::transform( std::begin( y_values ), std::end( y_values ), std::begin( old_magnitude ), []( const std::complex<float>& c ) { return std::abs( c ); } );
+	const auto old_phase = IHTA::DSP::arg( y_values, true );
+
+	const auto magnitude_interpolator = IHTA::DSP::utils::Interpolator1D<float>( x_values, old_magnitude, method );
+	const auto phase_interpolator     = IHTA::DSP::utils::Interpolator1D<float>( x_values, old_phase, method );
+
+	std::valarray<std::complex<float>> interpolated_spectrum( x_new.size( ) );
+
+	for( size_t i = 0; i < x_new.size( ); ++i )
+	{
+		float mag   = magnitude_interpolator( x_new[i] );
+		float phase = phase_interpolator( x_new[i] );
+
+		interpolated_spectrum[i] = std::polar( mag, phase );
+	}
+
+	return interpolated_spectrum;
 }
