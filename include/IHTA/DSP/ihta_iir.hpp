@@ -34,10 +34,17 @@ namespace IHTA::DSP
 	/// \brief A general IIR filter based on a cascade of biquad sections.
 	///
 	/// This class implements a general IIR filter structure that can be configured with an arbitrary number of biquad sections.
+	/// \tparam NumSections The number of biquad sections in the IIR filter cascade.
+	///
 	template<std::size_t NumSections>
 	class IIRFilter
 	{
 	public:
+		///
+		/// \brief Set the coefficients for the IIR filter via biquad sections.
+		///
+		/// \param coeffs The coefficients for each biquad section in the cascade.
+		///
 		void setCoefficients( const std::span<const BiquadCoefficients, NumSections>& coeffs ) noexcept
 		{
 			for( size_t i = 0; i < NumSections; ++i )
@@ -46,6 +53,9 @@ namespace IHTA::DSP
 			}
 		}
 
+		///
+		/// \brief Reset the internal state of the IIR filter (all biquad sections).
+		///
 		void reset( ) noexcept
 		{
 			for( auto& section: m_sections )
@@ -54,6 +64,12 @@ namespace IHTA::DSP
 			}
 		}
 
+		///
+		/// \brief Process a block of audio samples through the IIR filter.
+		///
+		/// The samples in the audio block are processed in-place, meaning the input samples will be overwritten with the output samples.
+		/// \param audio_block The audio block to process.
+		///
 		void processBlock( std::span<float> audio_block ) noexcept
 		{
 			for( auto& section: m_sections )
@@ -62,6 +78,12 @@ namespace IHTA::DSP
 			}
 		}
 
+		///
+		/// \brief Compute the transfer function value of the biquad filter at a given frequency and sample rate.
+		/// \param frequency The frequency at which to evaluate the transfer function (in Hz).
+		/// \param sample_rate The sample rate of the system (in Hz).
+		/// \return The complex value of the transfer function at the specified frequency.
+		///
 		std::complex<float> transferFunction( float frequency, float sample_rate ) const noexcept
 		{
 			std::complex<float> H_total( 1.0f, 0.0f );
@@ -73,7 +95,7 @@ namespace IHTA::DSP
 		}
 
 	private:
-		std::array<BiquadFilter, NumSections> m_sections = { };
+		std::array<BiquadFilter, NumSections> m_sections = { }; ///< Internal storage for the biquad sections of the IIR filter
 	};
 } // namespace IHTA::DSP
 

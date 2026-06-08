@@ -29,19 +29,37 @@
 
 namespace IHTA::DSP
 {
+	///
+	/// \brief Second-order IIR biquad filter coefficients
+	///
 	struct BiquadCoefficients
 	{
 		float b0 = 0.0f, b1 = 0.0f, b2 = 0.0f; // Feedforward coefficients
 		float a1 = 0.0f, a2 = 0.0f;            // Feedback coefficients (a0 is assumed to be 1)
 	};
 
+	///
+	/// \brief Second-order IIR biquad filter implementation.
+	///
 	class BiquadFilter
 	{
 	public:
+		///
+		/// \brief Set the Coefficients for the biquad filter.
+		///
+		/// \param coeffs The biquad coefficients.
+		///
 		void setCoefficients( const BiquadCoefficients& coeffs ) noexcept { m_coefficients = coeffs; }
 
+		/// \brief Reset the internal state of the biquad filter.
 		void reset( ) noexcept { m_x1 = m_x2 = 0.0f; }
 
+		///
+		/// \brief Process a block of audio samples through the biquad filter.
+		///
+		/// The samples in the audio block are processed in-place, meaning the input samples will be overwritten with the output samples.
+		/// \param audio_block The audio block to process.
+		///
 		void processBlock( std::span<float> audio_block ) noexcept
 		{
 			const auto local_b0 = m_coefficients.b0;
@@ -71,6 +89,12 @@ namespace IHTA::DSP
 			m_x2 = local_x2;
 		}
 
+		///
+		/// \brief Compute the transfer function value of the biquad filter at a given frequency and sample rate.
+		/// \param frequency The frequency at which to evaluate the transfer function (in Hz).
+		/// \param sample_rate The sample rate of the system (in Hz).
+		/// \return The complex value of the transfer function at the specified frequency.
+		///
 		std::complex<float> transferFunction( float frequency, float sample_rate ) const noexcept
 		{
 			const float omega                     = 2.0f * std::numbers::pi_v<float> * frequency / sample_rate;
@@ -81,8 +105,8 @@ namespace IHTA::DSP
 		}
 
 	private:
-		BiquadCoefficients m_coefficients { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-		float m_x1 { 0.0f }, m_x2 { 0.0f }; // Previous input samples
+		BiquadCoefficients m_coefficients { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; ///< Internal storage for the biquad coefficients
+		float m_x1 { 0.0f }, m_x2 { 0.0f };                                 ///< Internal state variables for the biquad filter (delay line)
 	};
 } // namespace IHTA::DSP
 
