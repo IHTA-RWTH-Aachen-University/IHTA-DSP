@@ -38,7 +38,7 @@ ihta_add_library (
 	OUT_LIB LIB_TARGET
 	OUT_TEST TEST_TARGET
 	TEST_SOURCES tests/ihta_dsp_functions_test.cpp tests/ihta_ndaudio_test.cpp tests/ihta_processor_test.cpp
-				 tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp tests/ihta_ndaudio_func_test.cpp
+				 tests/ihta_dsp_utils_test.cpp tests/ihta_ambisonics_test.cpp tests/ihta_ndaudio_func_test.cpp tests/ihta_biquad_test.cpp
 	ADD_UNIT_TEST ${DEVELOPER_MODE}
 )
 

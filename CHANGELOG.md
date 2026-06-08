@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Biquad and IIR filter classes (!10)
+
 ### Fix
 
 - header functions must be inline (!9)
