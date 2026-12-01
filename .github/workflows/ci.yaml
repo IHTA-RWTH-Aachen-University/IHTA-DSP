@@ -120,6 +120,12 @@ jobs:
           cmake: ${{ env.CMAKE_VERSION }}
           ninja: true
 
+      - name: Install BLAS and LAPACK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenblas-dev liblapack-dev
+
       - name: Configure CMake preset
         run: cmake --preset "${{ matrix.config_preset }}" .
 
