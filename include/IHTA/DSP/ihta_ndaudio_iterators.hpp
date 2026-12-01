@@ -159,7 +159,7 @@ namespace IHTA::DSP
 			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
 		}
 
-		const reference operator*( ) const
+		reference operator*( ) const
 		{
 			// compute offset into data for this channel
 			size_t offset = 0;
@@ -210,7 +210,7 @@ namespace IHTA::DSP
 			return *this;
 		}
 
-		const reference operator[]( difference_type n ) const
+		reference operator[]( difference_type n ) const
 		{
 			ConstChannelIterator tmp = *this;
 			tmp += n;
@@ -351,7 +351,7 @@ namespace IHTA::DSP
 			m_n_samples      = shape.empty( ) ? 0 : shape.back( );
 		}
 
-		const reference operator*( ) const
+		reference operator*( ) const
 		{
 			m_current = value_type( ( *m_data )[m_index], m_n_samples );
 			return m_current; // reference so auto& works
@@ -391,7 +391,7 @@ namespace IHTA::DSP
 			return *this;
 		}
 
-		const reference operator[]( difference_type n ) const
+		reference operator[]( difference_type n ) const
 		{
 			ConstNonContChannelIterator tmp = *this;
 			tmp += n;

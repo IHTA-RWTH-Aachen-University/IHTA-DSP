@@ -79,7 +79,7 @@ namespace IHTA::DSP
 
 					float factor = 1.0f / std::sqrt( 2.0f * order + 1.0f ); // N3D -> SN3D
 
-					for( int p = 0; p < t_orientations.size( ); ++p )
+					for( size_t p = 0; p < t_orientations.size( ); ++p )
 					{
 						m_Y_matrix[n * t_orientations.size( ) + p] *= factor;
 					}

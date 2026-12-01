@@ -19,7 +19,7 @@ TEST_CASE( "IHTA_DSP::NdAudio", "[Required][NdAudio]" )
 		REQUIRE_THAT( audio.shape( ), Catch::Matchers::Equals( std::vector<size_t> { 16 } ) );
 		const auto channel_shape = audio.channel_shape( );
 		REQUIRE( channel_shape.size( ) == 0 );
-		REQUIRE_THAT( audio.channel_shape( ), Catch::Matchers::Equals( std::vector<size_t> { } ) );
+		REQUIRE_THAT( audio.channel_shape( ), Catch::Matchers::Equals( std::vector<size_t> {} ) );
 		REQUIRE( audio.strides( ).size( ) == 1 );
 		REQUIRE_THAT( audio.strides( ), Catch::Matchers::Equals( std::vector<size_t> { 1 } ) );
 	}
@@ -482,10 +482,10 @@ TEST_CASE( "IHTA_DSP::NdAudioView/channel_slice", "[Required][NdAudioView]" )
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 2, 0 } ), std::out_of_range );
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0, 0, 0 } ), std::invalid_argument );
 		REQUIRE_THROWS_AS( audio_view.channel_slice( { 0 } ), std::invalid_argument );
-		REQUIRE_THROWS_AS( audio_view.channel_slice( { } ), std::invalid_argument );
+		REQUIRE_THROWS_AS( audio_view.channel_slice( {} ), std::invalid_argument );
 
 		NdAudioView<float> audio_view_1d( data.get( ), { 16 } );
-		REQUIRE_NOTHROW( audio_view_1d.channel_slice( { } ) );
+		REQUIRE_NOTHROW( audio_view_1d.channel_slice( {} ) );
 		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 0 } ), std::invalid_argument );
 		REQUIRE_THROWS_AS( audio_view_1d.channel_slice( { 1 } ), std::invalid_argument );
 	}

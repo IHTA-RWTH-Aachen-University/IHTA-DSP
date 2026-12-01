@@ -83,7 +83,7 @@ target_link_system_libraries (
 	PRIVATE
 	saf_example_ambi_enc
 	saf
-	$<BUILD_INTERFACE:OpenBLAS>
+	$<BUILD_INTERFACE:IHTA_BLAS>
 	IHTA::IHTAFFT
 )
 
@@ -91,13 +91,15 @@ if (DEVELOPER_MODE)
 	target_compile_definitions (${TEST_TARGET} PRIVATE TEST_RESOURCES="${CMAKE_CURRENT_LIST_DIR}/tests/")
 endif ()
 
-# copy the dll of OpenBLAS to the binary dir
-add_custom_command (
-	TARGET ${LIB_TARGET}
-	POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:OpenBLAS> $<TARGET_FILE_DIR:${LIB_TARGET}>
-	COMMENT "Copying OpenBLAS dll to binary dir"
-)
+if (WIN32)
+	# OpenBLAS is downloaded and imported by external_libs/CMakeLists.txt.
+	add_custom_command (
+		TARGET ${LIB_TARGET}
+		POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:OpenBLAS> $<TARGET_FILE_DIR:${LIB_TARGET}>
+		COMMENT "Copying OpenBLAS dll to binary dir"
+	)
+endif ()
 
 packageProject (
 	NAME ${PROJECT_NAME}

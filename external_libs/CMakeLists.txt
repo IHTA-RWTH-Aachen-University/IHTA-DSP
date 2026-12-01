@@ -9,27 +9,58 @@ endif ()
 CPMAddPackage (
 	NAME poly-scribe
 	GITHUB_REPOSITORY pingelit/poly-scribe
-	GIT_TAG v1.0.0
+	GIT_TAG v1.1.0
 )
 
-CPMAddPackage (
-	NAME OpenBLAS
-	URL https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.30/OpenBLAS-0.3.30-x64.zip
-	DOWNLOAD_ONLY TRUE
-)
+if (WIN32)
+	CPMAddPackage (
+		NAME OpenBLAS
+		URL https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.30/OpenBLAS-0.3.30-x64.zip
+		DOWNLOAD_ONLY TRUE
+	)
 
-add_library (OpenBLAS SHARED IMPORTED GLOBAL)
-set_target_properties (
-	OpenBLAS
-	PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${OpenBLAS_SOURCE_DIR}/include"
-			   IMPORTED_LOCATION "${OpenBLAS_SOURCE_DIR}/bin/libopenblas.dll"
-			   IMPORTED_IMPLIB "${OpenBLAS_SOURCE_DIR}/lib/libopenblas.lib"
-)
+	add_library (OpenBLAS SHARED IMPORTED GLOBAL)
+	set_target_properties (
+		OpenBLAS
+		PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${OpenBLAS_SOURCE_DIR}/include"
+				   IMPORTED_LOCATION "${OpenBLAS_SOURCE_DIR}/bin/libopenblas.dll"
+				   IMPORTED_IMPLIB "${OpenBLAS_SOURCE_DIR}/lib/libopenblas.lib"
+	)
 
-# Set these variable to empty strings so that SAF does not complain. We link to OpenBLAS afterwards manually.
-set (OPENBLAS_LIBRARY "")
-set (OPENBLAS_HEADER_PATH "")
-set (LAPACKE_LIBRARY "")
+	add_library (IHTA_BLAS INTERFACE)
+	target_link_libraries (IHTA_BLAS INTERFACE OpenBLAS)
+
+	# Set these variables to empty strings so that SAF does not configure a second BLAS. The selected implementation is
+	# linked to SAF and the project through IHTA_BLAS.
+	set (OPENBLAS_LIBRARY "")
+	set (OPENBLAS_HEADER_PATH "")
+	set (LAPACKE_LIBRARY "")
+else ()
+	# BLA_VENDOR may be set by the caller (for example "Apple", "OpenBLAS", "Intel10_64lp", or "Generic"). Otherwise
+	# CMake uses the system default.
+	set (
+		BLA_VENDOR
+		""
+		CACHE STRING "Preferred BLAS/LAPACK implementation"
+	)
+	find_package (BLAS REQUIRED)
+	find_package (LAPACK REQUIRED)
+
+	find_library (
+		LAPACKE_LIBRARY
+		NAMES lapacke
+		HINTS /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib/arm-linux-gnueabihf
+	)
+	if (NOT LAPACKE_LIBRARY)
+		message (FATAL_ERROR "LAPACKE library not found. Please install the LAPACKE development package.")
+	endif ()
+
+	add_library (IHTA_BLAS INTERFACE)
+	target_link_libraries (IHTA_BLAS INTERFACE BLAS::BLAS LAPACK::LAPACK)
+
+	message (STATUS "Using BLAS: ${BLAS_LIBRARIES}")
+	message (STATUS "Using LAPACK: ${LAPACK_LIBRARIES}")
+endif ()
 
 CPMAddPackage (
 	NAME SAF
@@ -44,8 +75,10 @@ CPMAddPackage (
 )
 
 if (SAF_ADDED)
-	target_link_libraries (saf PRIVATE $<BUILD_INTERFACE:OpenBLAS>)
-	target_link_libraries (saf_example_ambi_enc PRIVATE $<BUILD_INTERFACE:OpenBLAS>)
+	if (WIN32)
+		target_link_libraries (saf PUBLIC $<BUILD_INTERFACE:IHTA_BLAS>)
+		target_link_libraries (saf_example_ambi_enc PUBLIC $<BUILD_INTERFACE:IHTA_BLAS>)
+	endif ()
 
 	set_target_properties (saf saf_example_ambi_enc PROPERTIES FOLDER external_libs/saf)
 

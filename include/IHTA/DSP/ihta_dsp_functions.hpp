@@ -51,7 +51,7 @@ namespace IHTA::DSP
 	//!       Symmetry in the cepstral domain ensures minimum-phase characteristics in the frequency domain.
 	[[nodiscard]] IHTA_DSP_EXPORT std::valarray<std::complex<float>> compute_minimum_phase( std::span<const float> mag_spectrum );
 
-	inline [[nodiscard]] std::valarray<std::complex<float>> compute_minimum_phase( std::span<const std::complex<float>> mag_spectrum )
+	[[nodiscard]] inline std::valarray<std::complex<float>> compute_minimum_phase( std::span<const std::complex<float>> mag_spectrum )
 	{
 		std::valarray<float> mag_only( mag_spectrum.size( ) );
 		for( size_t i = 0; i < mag_spectrum.size( ); ++i )
@@ -90,7 +90,7 @@ namespace IHTA::DSP
 	//! \param complex_array Input array of complex numbers.
 	//! \param unwrap If true, the function will perform phase unwrapping to remove discontinuities greater than PI.
 	//! \return A valarray of floats representing the phase angles of the input complex numbers, optionally unwrapped.
-	inline [[nodiscard]] std::valarray<float> arg( std::span<const std::complex<float>> complex_array, bool unwrap = false ) noexcept
+	[[nodiscard]] inline std::valarray<float> arg( std::span<const std::complex<float>> complex_array, bool unwrap = false ) noexcept
 	{
 		std::valarray<float> angles( complex_array.size( ) );
 		for( size_t i = 0; i < complex_array.size( ); ++i )
