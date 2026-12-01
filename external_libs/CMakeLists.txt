@@ -9,7 +9,7 @@ endif ()
 CPMAddPackage (
 	NAME poly-scribe
 	GITHUB_REPOSITORY pingelit/poly-scribe
-	GIT_TAG v1.0.0
+	GIT_TAG v1.1.0
 )
 
 if (WIN32)
