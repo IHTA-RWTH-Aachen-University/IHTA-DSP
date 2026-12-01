@@ -43,12 +43,36 @@
             }
         },
         {
-            "name": "conf-clang",
+            "name": "conf-clang-cl",
             "description": "Configuration clang-cl compiler",
             "hidden": true,
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "clang-cl",
                 "CMAKE_CXX_COMPILER": "clang-cl"
+            }
+        },
+        {
+            "name": "conf-unix-common",
+            "description": "Unix settings for gcc and clang",
+            "hidden": true,
+            "inherits": "conf-common",
+            "condition": {
+                "type": "notEquals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "conf-unix-clang",
+            "description": "Configuration clang compiler on Unix",
+            "hidden": true,
+            "inherits": "conf-unix-common",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_EXE_LINKER_FLAGS": "-fuse-ld=lld",
+                "CMAKE_SHARED_LINKER_FLAGS": "-fuse-ld=lld",
+                "CMAKE_MODULE_LINKER_FLAGS": "-fuse-ld=lld"
             }
         },
         {
@@ -85,6 +109,25 @@
                 "conf-full",
                 "conf-dev-mode"
             ]
+        },
+        {
+            "name": "full-unix-ninja-clang",
+            "description": "Configuration using clang, ninja generator on Unix",
+            "inherits": [
+                "conf-unix-common",
+                "conf-unix-clang",
+                "conf-full"
+            ]
+        },
+        {
+            "name": "full-unix-ninja-clang-dev",
+            "description": "Configuration using clang, ninja generator on Unix with developer mode",
+            "inherits": [
+                "conf-unix-common",
+                "conf-unix-clang",
+                "conf-full",
+                "conf-dev-mode"
+            ]
         }
     ],
     "buildPresets": [
@@ -105,6 +148,24 @@
             "description": "Debug build type with developer mode",
             "configuration": "Debug",
             "configurePreset": "full-win-ninja-msvc-dev"
+        },
+        {
+            "name": "full-release-ninja-clang",
+            "description": "Release build type with clang on Unix",
+            "configuration": "Release",
+            "configurePreset": "full-unix-ninja-clang"
+        },
+        {
+            "name": "full-release-ninja-clang-dev",
+            "description": "Release build type with clang on Unix and developer mode",
+            "configuration": "RelWithDebInfo",
+            "configurePreset": "full-unix-ninja-clang-dev"
+        },
+        {
+            "name": "full-debug-ninja-clang-dev",
+            "description": "Debug build type with clang on Unix and developer mode",
+            "configuration": "Debug",
+            "configurePreset": "full-unix-ninja-clang-dev"
         }
     ]
 }
