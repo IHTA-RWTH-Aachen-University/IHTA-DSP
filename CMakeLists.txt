@@ -3,7 +3,7 @@ cmake_minimum_required (VERSION 3.20 FATAL_ERROR)
 include (FetchContent)
 FetchContent_Declare (
 	IHTACMakeCommon
-	GIT_REPOSITORY https://git.rwth-aachen.de/ihta/cmake/ihtacmakecommon.git
+	GIT_REPOSITORY https://github.com/IHTA-RWTH-Aachen-University/IHTACMakeCommon.git
 	GIT_TAG main
 )
 FetchContent_MakeAvailable (IHTACMakeCommon)

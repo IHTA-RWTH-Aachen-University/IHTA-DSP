@@ -1,0 +1,365 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+env:
+  CLANG_VERSION: 22.1.8
+  CMAKE_VERSION: 4.5.0
+
+jobs:
+  changelog-updated:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check CHANGELOG.md
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- CHANGELOG.md; then
+            echo "::warning::CHANGELOG.md was not updated"
+            exit 1
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then exit "$result"; fi
+            echo "CHANGELOG.md was updated"
+          fi
+
+  clang-format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up clang-format
+        uses: aminya/setup-cpp@v1
+        with:
+          clang-format: ${{ env.CLANG_VERSION }}
+
+      - name: Run clang-format check
+        run: |
+          mapfile -t files < <(
+            find . -type f $-name '*.cpp' -o -name '*.h' -o -name '*.hpp'$ \
+              -not -path '*/build/*' \
+              -not -path '*/install/*' \
+              -not -path '*/out/*'
+          )
+
+          if [ "${#files[@]}" -gt 0 ]; then
+            clang-format -n --Werror "${files[@]}"
+          fi
+
+  build-and-test:
+    needs: clang-format
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      checks: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            compiler: msvc-17.0 # This is an older version of MSVC, the newer versions have a regression.
+            config_preset: full-win-ninja-msvc-dev
+            build_preset: full-release-ninja-dev
+            build_dir: out/build/full-win-ninja-msvc-dev
+
+          - os: ubuntu-latest
+            platform: linux
+            compiler: llvm-22.1.8
+            config_preset: full-unix-ninja-clang-dev
+            build_preset: full-release-ninja-clang-dev
+            build_dir: out/build/full-unix-ninja-clang-dev
+
+    env:
+      BUILD_DIR: ${{ matrix.build_dir }}
+      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Cache CPM sources
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CPM_SOURCE_CACHE }}
+          key: cpm-${{ matrix.platform }}-${{ matrix.compiler }}-${{ hashFiles('**/CMakeLists.txt', '**/CMakePresets.json', 'cmake/**') }}
+          restore-keys: |
+            cpm-${{ matrix.platform }}-${{ matrix.compiler }}-
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up C++ toolchain
+        uses: aminya/setup-cpp@v1
+        with:
+          compiler: ${{ matrix.compiler }}
+          vcvarsall: ${{ runner.os == 'Windows' }}
+          opencppcoverage: ${{ runner.os == 'Windows' }}
+          gcovr: ${{ runner.os == 'Linux' }}
+          cmake: ${{ env.CMAKE_VERSION }}
+          ninja: true
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+          toolset : 14.44
+
+      - name: Install BLAS and LAPACK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenblas-dev liblapacke-dev
+
+      - name: Configure CMake preset
+        run: cmake --preset "${{ matrix.config_preset }}" .
+
+      - name: Build CMake preset
+        id: build
+        run: cmake --build --preset "${{ matrix.build_preset }}"
+
+      - name: Upload build directory
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.platform }}
+          path: ${{ matrix.build_dir }}
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Run CTest
+        id: ctest
+        shell: bash
+        run: |
+          ctest \
+            --test-dir "$BUILD_DIR" \
+            -R '.*IHTA_DSP.*\.' \
+            -C RelWithDebInfo \
+            --no-tests=error \
+            --output-on-failure \
+            --output-junit "$BUILD_DIR/result-junit.xml"
+
+      - name: Generate coverage (Linux)
+        if: ${{ !cancelled() && steps.ctest.outcome != 'skipped' && runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          gcovr \
+            --root . \
+            --exclude '(^|/)(_deps|build|install)/' \
+            --print-summary \
+            --cobertura-pretty \
+            --cobertura "$BUILD_DIR/coverage.xml" \
+            --gcov-executable "llvm-cov gcov"
+
+      - name: Prepare and summarize coverage
+        if: ${{ !cancelled() && steps.ctest.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          build_dir = Path(os.environ["BUILD_DIR"])
+          coverage_file = build_dir / "coverage.xml"
+          if not coverage_file.is_file():
+              raise SystemExit(f"Coverage file not found: {coverage_file}")
+
+          tree = ET.parse(coverage_file)
+          root = tree.getroot()
+          percentage = float(root.attrib["line-rate"]) * 100
+
+          # Cobertura paths should be relative to the repository where possible.
+          workspace = os.environ["GITHUB_WORKSPACE"].replace("\\", "/").rstrip("/") + "/"
+          for cls in root.iter("class"):
+              filename = cls.get("filename")
+              if filename:
+                  normalized = filename.replace("\\", "/")
+                  if normalized.casefold().startswith(workspace.casefold()):
+                      cls.set("filename", normalized[len(workspace):])
+
+          tree.write(
+              build_dir / "coverage_trim.xml",
+              encoding="utf-8",
+              xml_declaration=True,
+          )
+
+          print(f"COV {percentage:.2f}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(
+                  f"## IHTA_DSP ({os.environ['RUNNER_OS']})\n\n"
+                  f"| Metric | Value |\n| --- | --- |\n"
+                  f"| Line coverage | **{percentage:.2f}%** |\n"
+              )
+          PY
+
+      - name: Publish test report
+        if: >-
+          ${{
+            !cancelled() &&
+            steps.ctest.outcome != 'skipped' &&
+            (
+              github.event_name != 'pull_request' ||
+              github.event.pull_request.head.repo.full_name == github.repository
+            )
+          }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: IHTA_DSP (${{ matrix.platform }})
+          path: ${{ matrix.build_dir }}/result-junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Upload test and coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IHTA_DSP-${{ matrix.platform }}-test-artifacts
+          path: |
+            ${{ matrix.build_dir }}/coverage.xml
+            ${{ matrix.build_dir }}/coverage_trim.xml
+            ${{ matrix.build_dir }}/result-junit.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Optional: retained from the approach in your earlier GitHub workflow.
+  badges:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare badges branch
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin badges >/dev/null; then
+            git fetch origin badges
+            git checkout -B badges origin/badges
+          else
+            result=$?
+            [ "$result" -eq 2 ] || exit "$result"
+            git checkout --orphan badges
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+      - name: Download test and coverage artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-test-artifacts'
+          path: collected-artifacts
+
+      - name: Compute badge data
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          junit_files = glob.glob(
+              "collected-artifacts/*/result-junit.xml"
+          )
+          coverage_files = glob.glob(
+              "collected-artifacts/*/coverage_trim.xml"
+          )
+
+          tests = 0
+          failures = 0
+          skipped = 0
+          for filename in junit_files:
+              root = ET.parse(filename).getroot()
+              cases = root.findall(".//testcase")
+              tests += len(cases)
+              failures += sum(
+                  case.find("failure") is not None
+                  or case.find("error") is not None
+                  for case in cases
+              )
+              skipped += sum(
+                  case.find("skipped") is not None
+                  for case in cases
+              )
+
+          passing = tests > 0 and failures == 0
+          tests_badge = {
+              "schemaVersion": 1,
+              "label": "tests",
+              "message": (
+                  f"passing ({tests - skipped}/{tests})"
+                  if passing
+                  else f"failing ({failures} failed)"
+              ),
+              "color": "brightgreen" if passing else "red",
+          }
+
+          rates = [
+              float(ET.parse(filename).getroot().attrib["line-rate"]) * 100
+              for filename in coverage_files
+          ]
+          if rates:
+              average = sum(rates) / len(rates)
+              color = (
+                  "brightgreen" if average >= 85 else
+                  "yellow" if average >= 70 else
+                  "orange" if average >= 50 else
+                  "red"
+              )
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": f"{average:.1f}%",
+                  "color": color,
+              }
+          else:
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": "n/a",
+                  "color": "lightgrey",
+              }
+
+          Path("ci").mkdir(exist_ok=True)
+          Path("ci/tests.json").write_text(
+              json.dumps(tests_badge, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          Path("ci/coverage.json").write_text(
+              json.dumps(coverage_badge, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Push badges
+        run: |
+          git add ci/tests.json ci/coverage.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update CI badges"
+            git push origin HEAD:badges
+          fi

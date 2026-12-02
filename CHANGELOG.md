@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support for linux builds (!11)
 
+### Changed
+
+- Migrate CI from GitLab to GitHub Actions (#14)
+
 ## [0.2.0] - 2026-06-08
 
 ### Added
