@@ -77,7 +77,7 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            compiler: msvc-17.0 # This is an older version of MSVC, the newer versions have a regression.
+            compiler: msvc-16.0 # This is an older version of MSVC, the newer versions have a regression.
             config_preset: full-win-ninja-msvc-dev
             build_preset: full-release-ninja-dev
             build_dir: out/build/full-win-ninja-msvc-dev
