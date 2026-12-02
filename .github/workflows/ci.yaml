@@ -111,21 +111,14 @@ jobs:
           python-version: '3.12'
 
       - name: Set up C++ toolchain
-        if: runner.os == 'Linux'
         uses: aminya/setup-cpp@v1
         with:
           compiler: ${{ matrix.compiler }}
-          vcvarsall: false
+          vcvarsall: ${{ runner.os == 'Windows' }}
           opencppcoverage: ${{ runner.os == 'Windows' }}
           gcovr: ${{ runner.os == 'Linux' }}
           cmake: ${{ env.CMAKE_VERSION }}
           ninja: true
-
-      - uses: TheMrMilchmann/setup-msvc-dev@v4
-        if: runner.os == 'Windows'
-        with:
-          arch: x64
-          toolset: 14.51.36231
 
       - name: Install BLAS and LAPACK (Linux)
         if: runner.os == 'Linux'
