@@ -55,11 +55,23 @@ else ()
 		message (FATAL_ERROR "LAPACKE library not found. Please install the LAPACKE development package.")
 	endif ()
 
-	add_library (IHTA_BLAS INTERFACE)
-	target_link_libraries (IHTA_BLAS INTERFACE BLAS::BLAS LAPACK::LAPACK)
+	find_path (
+		OPENBLAS_HEADER_PATH
+		NAMES cblas.h
+		HINTS /usr/include/openblas /usr/local/include/openblas
+	)
+	if (NOT OPENBLAS_HEADER_PATH)
+		message (FATAL_ERROR "Could not find cblas.h (OPENBLAS_HEADER_PATH).")
+	endif ()
 
+	add_library (IHTA_BLAS INTERFACE)
+	target_link_libraries (IHTA_BLAS INTERFACE BLAS::BLAS LAPACK::LAPACK "${LAPACKE_LIBRARY}")
+	target_include_directories (IHTA_BLAS INTERFACE "${OPENBLAS_HEADER_PATH}")
+
+	message (STATUS "OPENBLAS_HEADER_PATH: ${OPENBLAS_HEADER_PATH}")
 	message (STATUS "Using BLAS: ${BLAS_LIBRARIES}")
 	message (STATUS "Using LAPACK: ${LAPACK_LIBRARIES}")
+	message (STATUS "Using LAPACKE: ${LAPACKE_LIBRARY}")
 endif ()
 
 CPMAddPackage (
